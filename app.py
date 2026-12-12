@@ -15,30 +15,96 @@ PAPER_URL = "https://doi.org/10.1257/aer.20150143"
 
 st.set_page_config(page_title="Bankers in the boardroom", page_icon="🚂", layout="wide")
 
-# --- styling ---------------------------------------------------------------------------
+# --- styling (dark, Apple-keynote look: glass cards, large type, bright accents) ------------
 st.markdown("""
 <style>
-.block-container {padding-top: 2.5rem; max-width: 1250px;}
-h1 {color: #1f4e79; font-size: 2.4rem !important; line-height: 1.2;}
-h2, h3 {color: #1f4e79;}
-.kpi {background: #f4f7fb; border-left: 6px solid #1f4e79; border-radius: 10px;
-      padding: 0.9rem 1.1rem; min-height: 118px;}
-.kpi.up {border-left-color: #c0392b;}
-.kpi.down {border-left-color: #e07b24;}
-.kpi.neutral {border-left-color: #9aa5b1;}
-.kpi .value {font-size: 2.1rem; font-weight: 700; color: #1f4e79; line-height: 1.1;}
-.kpi.up .value {color: #c0392b;}
-.kpi.down .value {color: #e07b24;}
-.kpi .label {font-size: 0.95rem; font-weight: 600; margin-top: 0.2rem;}
-.kpi .sub {font-size: 0.82rem; color: #6b7785; margin-top: 0.15rem;}
-.card {background: #f4f7fb; border-radius: 10px; padding: 1rem 1.2rem; min-height: 100%;}
-[data-testid="stHorizontalBlock"] .card {min-height: 175px;}
-.card h4 {margin: 0 0 0.4rem 0; color: #1f4e79; font-size: 1.05rem;}
-.lead {font-size: 1.15rem; color: #333;}
-.stTabs [data-baseweb="tab-list"] {gap: 0.4rem;}
-.stTabs [data-baseweb="tab"] {font-size: 1.05rem; padding: 0.5rem 1rem; background: #f4f7fb;
-                              border-radius: 8px 8px 0 0;}
-.stTabs [aria-selected="true"] {background: #1f4e79 !important; color: white !important;}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+html, body, [class*="css"], .stApp, .stMarkdown, button, input, textarea, select {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter",
+                 "Helvetica Neue", sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+/* background: black with soft colour glows behind the glass */
+.stApp {
+    background:
+        radial-gradient(900px 600px at 12% -5%, rgba(10, 132, 255, 0.28), transparent 60%),
+        radial-gradient(800px 500px at 92% 8%, rgba(191, 90, 242, 0.22), transparent 60%),
+        radial-gradient(900px 700px at 50% 110%, rgba(255, 159, 10, 0.12), transparent 60%),
+        #000000;
+    background-attachment: fixed;
+}
+header[data-testid="stHeader"] {background: transparent;}
+[data-testid="stToolbar"], footer {display: none;}
+.block-container {padding-top: 3.5rem; max-width: 1180px;}
+
+/* typography */
+.eyebrow {font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em; text-transform: none;
+          background: linear-gradient(90deg, #0a84ff, #bf5af2); -webkit-background-clip: text;
+          background-clip: text; color: transparent; margin-bottom: 0.3rem;}
+.hero {font-size: clamp(2.4rem, 5.2vw, 4.2rem); font-weight: 700; line-height: 1.05;
+       letter-spacing: -0.035em; margin: 0 0 1rem 0;
+       background: linear-gradient(180deg, #ffffff 30%, #a1a1a6 100%); -webkit-background-clip: text;
+       background-clip: text; color: transparent;}
+.lead {font-size: 1.3rem; line-height: 1.5; color: #a1a1a6; max-width: 820px; font-weight: 400;}
+.byline {font-size: 0.9rem; color: #6e6e73; margin-top: 0.6rem;}
+.section-title {font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 700; letter-spacing: -0.025em;
+                line-height: 1.15; color: #f5f5f7; margin: 0.2rem 0 0.8rem 0;}
+h1, h2, h3, h4 {color: #f5f5f7 !important; letter-spacing: -0.02em;}
+p, li {color: #d2d2d7;}
+.stCaption, [data-testid="stCaptionContainer"] {color: #86868b !important;}
+
+/* liquid-glass cards */
+.glass, .kpi, .card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03));
+    backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 40px rgba(0,0,0,0.45);
+    border-radius: 24px;
+}
+.kpi {padding: 1.3rem 1.4rem; min-height: 150px;}
+.kpi .value {font-size: 2.8rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1;
+             background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;}
+.kpi .label {font-size: 1.02rem; font-weight: 600; color: #f5f5f7; margin-top: 0.55rem;}
+.kpi .sub {font-size: 0.85rem; color: #86868b; margin-top: 0.2rem;}
+.card {padding: 1.3rem 1.4rem;}
+[data-testid="stHorizontalBlock"] .card {min-height: 190px;}
+.card h4 {margin: 0 0 0.5rem 0; font-size: 1.1rem; font-weight: 600; color: #f5f5f7 !important;}
+.card, .card p {color: #c7c7cc; font-size: 0.98rem; line-height: 1.55;}
+.card b {color: #f5f5f7;}
+
+/* Streamlit containers, expanders, alerts in glass */
+[data-testid="stVerticalBlockBorderWrapper"]:has(> div > [data-testid="stVerticalBlock"]) ,
+div[data-testid="stExpander"] details {
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 20px !important;
+}
+div[data-testid="stExpander"] summary {font-weight: 600;}
+[data-testid="stMetric"] {background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10);
+                          border-radius: 18px; padding: 0.8rem 1rem;}
+[data-testid="stMetricValue"] {font-weight: 700; letter-spacing: -0.02em; font-size: 1.7rem !important;}
+[data-testid="stMetricValue"] > div {overflow: visible !important; text-overflow: clip !important;}
+
+/* tabs as a glass segmented control (works for old and new Streamlit tab markup) */
+.stTabs [role="tablist"] {gap: 0.3rem; padding: 0.35rem; border-radius: 999px; width: fit-content;
+    max-width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); flex-wrap: wrap; border-bottom: none;}
+.stTabs [role="tab"] {border-radius: 999px; padding: 0.5rem 1.15rem !important; height: auto;
+    background: transparent; border: none !important; margin: 0 !important;}
+.stTabs [role="tab"] p {font-size: 1rem !important; font-weight: 500; color: #a1a1a6; margin: 0;}
+.stTabs [role="tab"][aria-selected="true"] {background: #f5f5f7 !important;}
+.stTabs [role="tab"][aria-selected="true"] p {color: #000 !important; font-weight: 600;}
+.stTabs [role="tab"]:hover p {color: #f5f5f7;}
+.stTabs [role="tab"][aria-selected="true"]:hover p {color: #000 !important;}
+.stTabs .react-aria-SelectionIndicator, .stTabs [data-baseweb="tab-highlight"],
+.stTabs [data-baseweb="tab-border"] {display: none !important;}
+.stTabs [role="tabpanel"] {padding-top: 1.6rem;}
+
+/* buttons, radios, sliders */
+.stRadio [role="radiogroup"] label p {color: #d2d2d7;}
+hr {border-color: rgba(255,255,255,0.1) !important;}
+a {color: #2997ff !important;}
 </style>
 """, unsafe_allow_html=True)
 
@@ -81,10 +147,21 @@ def fmt_effect(theta, pp):
     return f"{theta * 100:+.2f} pp" if pp else f"{theta:+.3f}"
 
 
-def kpi(col, value, label, sub, kind=""):
-    col.markdown(f'<div class="kpi {kind}"><div class="value">{value}</div>'
+GRADIENTS = {"up": "linear-gradient(90deg, #ff9f0a, #ff375f)",
+             "down": "linear-gradient(90deg, #64d2ff, #0a84ff)",
+             "purple": "linear-gradient(90deg, #da8fff, #5e5ce6)",
+             "neutral": "linear-gradient(90deg, #ffffff, #a1a1a6)"}
+
+
+def kpi(col, value, label, sub, kind="neutral"):
+    col.markdown(f'<div class="kpi" style="--grad: {GRADIENTS[kind]}"><div class="value">{value}</div>'
                  f'<div class="label">{label}</div><div class="sub">{sub}</div></div>',
                  unsafe_allow_html=True)
+
+
+def section(eyebrow, title):
+    st.markdown(f'<div class="eyebrow">{eyebrow}</div><div class="section-title">{title}</div>',
+                unsafe_allow_html=True)
 
 
 def card(col, title, text):
@@ -94,21 +171,23 @@ def card(col, title, text):
 # =========================================================================================
 # Header, key numbers and summary
 # =========================================================================================
-st.title("When bankers left the boardroom, railroads paid more for their debt and invested less")
 st.markdown(
-    '<p class="lead">In the 1910s, bankers sat on the boards of the railroads whose bonds they sold. '
-    "A 1914 law forced them out. What happened to the railroads that lost them?</p>",
-    unsafe_allow_html=True)
-st.caption(f"A replication of Frydman & Hilt (2017), *American Economic Review* · by {TEAM_NAME}")
-
-st.markdown("##### After 1921, a railroad that had sold all its bonds through its board bankers had …")
+    '<div class="eyebrow">Frydman &amp; Hilt (2017) · American Economic Review · Replication</div>'
+    '<div class="hero">When bankers left the boardroom, railroads paid more for their debt '
+    'and invested less.</div>'
+    '<div class="lead">In the 1910s, bankers sat on the boards of the railroads whose bonds they sold. '
+    'A 1914 law forced them out. What happened to the railroads that lost them?</div>'
+    f'<div class="byline">by {TEAM_NAME}</div>', unsafe_allow_html=True)
+st.write("")
+st.write("")
+st.markdown("#### After 1921, a railroad that had sold all its bonds through its board bankers had …")
 k1, k2, k3, k4 = st.columns(4)
 kpi(k1, f"+{base['intrate']['theta'] * 100:.1f} pp", "higher interest rate",
     "on its debt (average: 4.8%)", "up")
 kpi(k2, f"{base['investment']['theta'] * 100:.1f} pp", "lower investment rate",
     "per year (average: 3.2%)", "down")
 kpi(k3, f"{base['bvlev']['theta'] * 100:.1f} pp", "lower debt ratio",
-    "debt / assets (average: 35%)", "down")
+    "debt / assets (average: 35%)", "purple")
 kpi(k4, "20 of 71", "railroads fully tied",
     "≥ 90% of their bonds sold by board bankers", "neutral")
 st.caption("Compared with a railroad without such ties, holding fixed firm and year differences, "
@@ -148,7 +227,7 @@ with tab1:
     view = ctl2.radio("View", ["Averages", "Gap (regression)"], horizontal=True, key="res_view",
                       help="Averages: raw yearly means of both groups. Gap: yearly difference between the "
                            "groups relative to 1905, after removing firm and year differences.")
-    st.subheader(TAKEAWAYS[y_sel])
+    section("Results", TAKEAWAYS[y_sel])
     if view == "Averages":
         st.plotly_chart(means_chart(get_means(y_sel), OUTCOMES[y_sel]["label"], pp=OUTCOMES[y_sel]["pp"]),
                         width="stretch")
@@ -177,12 +256,12 @@ with tab1:
 # Tab 2: Research design
 # =========================================================================================
 with tab2:
-    st.subheader("The timing makes it a natural experiment")
+    section("Research design", "The timing makes it a natural experiment")
     st.plotly_chart(timeline(), width="stretch", config={"displayModeBar": False})
 
     left, right = st.columns([3, 2], gap="large")
     with left:
-        st.subheader("Most railroads relied on their board bankers fully – or not at all")
+        section("The treatment", "Most railroads relied on their board bankers fully – or not at all")
         st.plotly_chart(histogram(treatment_shares(rr)), width="stretch")
     with right:
         st.write("")
@@ -216,7 +295,7 @@ with tab2:
 # Tab 3: Robustness playground
 # =========================================================================================
 with tab3:
-    st.subheader("Change the authors' choices – does the effect survive?")
+    section("Robustness", "Change the authors' choices. Does the effect survive?")
     st.markdown("Grey is the paper's specification, **orange is yours**. Every change re-runs the regression.")
 
     rl = railroad_list(rr)
@@ -274,22 +353,24 @@ with tab3:
 # Tab 4: Caveats
 # =========================================================================================
 with tab4:
-    st.subheader("Something else happened in 1920 – and it may have hit the tied railroads harder")
+    section("Caveats", "Something else happened in 1920 – and it may have hit the tied railroads harder")
     left, right = st.columns([2, 3], gap="large")
     with left:
         st.graphviz_chart("""
             digraph {
-                rankdir=TB; nodesep=0.4; node [shape=box, style="rounded,filled", fillcolor="#f4f7fb",
-                color="#9aa5b1", fontname="Helvetica"];
+                bgcolor="transparent"; rankdir=TB; nodesep=0.4;
+                node [shape=box, style="rounded,filled", fillcolor="#1c1c1e", color="#48484a",
+                      fontcolor="#f5f5f7", fontname="Helvetica"];
+                edge [color="#8e8e93", fontcolor="#a1a1a6", fontname="Helvetica"];
                 size [label="Large and\\nhighly indebted"];
                 ties [label="Tied to board\\nbankers in 1913"];
-                law [label="Bankers leave\\n(1921)", fillcolor="#dbe7f3", color="#1f4e79"];
-                shock [label="End of government\\ncontrol (1920)", fillcolor="#fbe3cc", color="#e07b24"];
-                out [label="Interest rate,\\ninvestment, value", fillcolor="#dbe7f3", color="#1f4e79"];
+                law [label="Bankers leave\\n(1921)", fillcolor="#0a3d73", color="#0a84ff"];
+                shock [label="End of government\\ncontrol (1920)", fillcolor="#4d3000", color="#ff9f0a"];
+                out [label="Interest rate,\\ninvestment, value", fillcolor="#0a3d73", color="#0a84ff"];
                 size -> ties [label=" more likely"];
                 ties -> law -> out;
-                size -> shock [style=dashed, color="#e07b24", label=" hit harder?"];
-                shock -> out [color="#e07b24"];
+                size -> shock [style=dashed, color="#ff9f0a", label=" hit harder?"];
+                shock -> out [color="#ff9f0a"];
             }
         """)
     with right:
@@ -343,7 +424,7 @@ MC = [
 ]
 
 with tab5:
-    st.subheader("Quick check: three multiple-choice questions")
+    section("Quiz", "Quick check: three multiple-choice questions")
     for i, item in enumerate(MC):
         with st.container(border=True):
             choice = st.radio(f"**{i + 1}. {item['q']}**", range(len(item["options"])), index=None,
@@ -354,7 +435,8 @@ with tab5:
                 else:
                     st.error(f"Not quite. {item['why']}")
 
-    st.subheader("Exam-style questions – from easy to hard")
+    st.write("")
+    section("Exam practice", "Exam-style questions – from easy to hard")
     st.caption("Try to answer first, then open the solution.")
 
     st.markdown(
