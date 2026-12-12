@@ -35,7 +35,10 @@ streamlit run app.py
 ├── app.py               # the website (layout and text)
 ├── src/
 │   ├── analysis.py      # data loading and regressions (firm and year FE, SE clustered by firm)
-│   └── charts.py        # Plotly charts
+│   ├── charts.py        # Plotly charts (incl. the animated main chart)
+│   └── kpi.py           # key-number cards with count-up animation
+├── assets/
+│   └── style.css        # design: dark theme, glass cards, light effects, animations
 ├── data/                # data from the authors' replication package (unchanged)
 │   ├── acctgdat.dta     # railroad accounting data, 1905–1929
 │   ├── boarddat.dta     # boards and underwriting relationships

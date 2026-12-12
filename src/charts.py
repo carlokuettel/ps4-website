@@ -38,18 +38,63 @@ def _periods(fig):
                       annotation_font=dict(size=11, color=MUTED))
 
 
-def means_chart(gm, label, pp=True, height=440):
-    """Average outcome per year: fully tied railroads vs. all other railroads."""
+def _glow(x, y, colour_rgb, name=None):
+    """Two wide, transparent copies of a line drawn underneath it -> soft neon halo (C7)."""
+    return [go.Scatter(x=x, y=y, mode="lines", hoverinfo="skip", showlegend=False,
+                       line=dict(color=f"rgba({colour_rgb}, {a})", width=w, shape="spline", smoothing=0.3))
+            for w, a in [(16, 0.10), (8, 0.22)]]
+
+
+def _period_traces(upto, ylo, yhi):
+    """Background periods drawn as filled traces (so animation frames can grow them reliably).
+    Periods the animation has not reached yet have zero width and no label."""
+    out = []
+    for x0, x1, label, colour in PERIODS:
+        reached = upto >= x0 + 0.5
+        xr = min(x1, upto + 0.5) if reached else x0
+        out.append(go.Scatter(x=[x0, xr, xr, x0, x0], y=[ylo, ylo, yhi, yhi, ylo], fill="toself",
+                              fillcolor=colour if reached else "rgba(0,0,0,0)", mode="lines",
+                              line=dict(width=0), hoverinfo="skip", showlegend=False))
+    for x0, x1, label, colour in PERIODS:
+        reached = upto >= x0 + 0.5
+        out.append(go.Scatter(x=[x0 + 0.15], y=[yhi], mode="text", text=[label if reached else ""],
+                              textposition="bottom right", textfont=dict(size=11, color=MUTED),
+                              hoverinfo="skip", showlegend=False))
+    return out
+
+
+def means_chart(gm, label, pp=True, height=470):
+    """Average outcome per year: fully tied vs. all other railroads, with a play button that draws
+    both lines year by year while the periods appear (C8) and a glow around the tied line (C7)."""
     k = 100 if pp else 1
     unit = "%" if pp else ""
-    fig = go.Figure()
-    _periods(fig)
-    fig.add_trace(go.Scatter(x=gm["year"], y=gm["other"] * k, name="Other railroads",
-                             mode="lines+markers", line=dict(color=GREY, width=3, shape="spline", smoothing=0.6),
-                             marker=dict(size=6), hovertemplate="%{y:.2f}" + unit))
-    fig.add_trace(go.Scatter(x=gm["year"], y=gm["tied"] * k, name="Tied railroads (≥ 90% via board bankers)",
-                             mode="lines+markers", line=dict(color=BLUE, width=4, shape="spline", smoothing=0.6),
-                             marker=dict(size=7), hovertemplate="%{y:.2f}" + unit))
+    years = list(gm["year"])
+    yt, yo = list(gm["tied"] * k), list(gm["other"] * k)
+    lo, hi = min(yt + yo), max(yt + yo)
+    pad = (hi - lo) * 0.14
+    ylo, yhi = lo - pad, hi + pad * 1.6
+
+    def traces(n):
+        x, a, b = years[:n], yt[:n], yo[:n]
+        return _period_traces(years[n - 1], ylo, yhi) + _glow(x, a, "10, 132, 255") + [
+            go.Scatter(x=x, y=b, name="Other railroads", mode="lines+markers",
+                       line=dict(color=GREY, width=3, shape="spline", smoothing=0.3), marker=dict(size=6),
+                       hovertemplate="%{y:.2f}" + unit),
+            go.Scatter(x=x, y=a, name="Tied railroads (≥ 90% via board bankers)", mode="lines+markers",
+                       line=dict(color=BLUE, width=4, shape="spline", smoothing=0.3), marker=dict(size=7),
+                       hovertemplate="%{y:.2f}" + unit)]
+
+    fig = go.Figure(data=traces(len(years)))
+    fig.frames = [go.Frame(data=traces(n), name=str(years[n - 1])) for n in range(1, len(years) + 1)]
+    fig.update_layout(
+        xaxis=dict(range=[1904.5, 1929.5]), yaxis=dict(range=[ylo, yhi]),
+        updatemenus=[dict(
+            type="buttons", direction="left", x=1, xanchor="right", y=1.16, yanchor="bottom", showactive=False,
+            bgcolor="rgba(255,255,255,0.10)", bordercolor="rgba(255,255,255,0.25)", borderwidth=1,
+            font=dict(color=TEXT, size=13), pad=dict(l=10, r=10, t=6, b=6),
+            buttons=[dict(label="▶  Play 1905 → 1929", method="animate",
+                          args=[None, dict(frame=dict(duration=140, redraw=True), fromcurrent=False,
+                                           transition=dict(duration=0), mode="immediate")])])])
     return _base_layout(fig, height, ytitle=label + (" (%)" if pp else ""))
 
 
@@ -65,6 +110,9 @@ def event_chart(es, label, pp=True, show_ci=True, height=420):
             y=list(es["hi"] * k) + list(es["lo"] * k)[::-1],
             fill="toself", fillcolor=BLUE_BAND, line=dict(width=0), hoverinfo="skip",
             name="95% confidence band"))
+    for tr in _glow(es["year"], es["phi"] * k, "10, 132, 255"):
+        tr.line.shape = "linear"
+        fig.add_trace(tr)
     fig.add_trace(go.Scatter(x=es["year"], y=es["phi"] * k, mode="lines+markers",
                              line=dict(color=BLUE, width=3.5), marker=dict(size=6),
                              name="Gap: tied minus other railroads", hovertemplate="%{y:.2f}" + unit))
@@ -100,15 +148,16 @@ def timeline(height=190):
               (1920, "Government control ends", "Railroads return to<br>private owners after WWI"),
               (1921, "Bankers leave", "Section 10 takes effect")]
     fig = go.Figure()
-    fig.add_shape(type="line", x0=1904.5, x1=1929.5, y0=0, y1=0, line=dict(color="#3a3a3c", width=3))
+    fig.add_shape(type="line", x0=1904.5, x1=1929.5, y0=0, y1=0, line=dict(color="#3a3a3c", width=3),
+                  layer="below")
     for i, (yr, title, text) in enumerate(events):
         colour = BLUE if yr in (1913, 1921) else ORANGE
         fig.add_trace(go.Scatter(x=[yr], y=[0], mode="markers",
-                                 marker=dict(size=18, color=colour, line=dict(color="black", width=3)),
+                                 marker=dict(size=16, color=colour, line=dict(color=colour, width=0)),
                                  hoverinfo="skip", showlegend=False))
         up = i % 2 == 0
         fig.add_annotation(x=yr, y=0, text=f"<b>{yr} · {title}</b><br><span style='color:{MUTED}'>{text}</span>",
-                           showarrow=True, arrowhead=0, arrowcolor="#3a3a3c",
+                           showarrow=True, arrowhead=0, arrowcolor="#48484a", standoff=10,
                            ax=(-70 if yr == 1920 else 70 if yr == 1921 else 0), ay=(-60 if up else 60),
                            font=dict(size=12, color=TEXT, family=FONT), align="center")
     for yr in (1905, 1929):
