@@ -5,14 +5,16 @@ Run locally:  streamlit run app.py
 
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 
-from src.analysis import (OUTCOMES, event_study, group_means, load_data, main_table, playground,
-                          railroad_list, treatment_shares)
-import streamlit.components.v1 as components
+from src.analysis import (OUTCOMES, event_study, ext_leave_one_out, ext_no_trend, ext_three_groups,
+                          full_table, group_means, load_data, playground, railroad_list, treatment_shares)
 
-from src.charts import compare_chart, event_chart, histogram, means_chart, timeline
+from src.charts import (compare_chart, event_chart, histogram, loo_chart, means_chart, no_trend_chart,
+                        three_groups_chart, timeline)
 from src.kpi import kpi_row_html
+from src.tables import main_table_html, robustness_table_html
 
 TEAM_NAME = "Team [name]"  # placeholder – replace with your team name
 REPO_URL = "https://github.com/[your-account]/[website-repo]"  # placeholder – replace with the repo link
@@ -44,9 +46,27 @@ def get_means(y):
 
 
 @st.cache_data
-def get_table():
+def get_table(sample):
     rr, iu = get_data()
-    return main_table(rr, iu)
+    return full_table(rr if sample == "rr" else iu, sample)
+
+
+@st.cache_data
+def get_extensions():
+    rr, _ = get_data()
+    groups, counts = ext_three_groups(rr)
+    return ext_no_trend(rr), groups, counts
+
+
+@st.cache_data(show_spinner="Running 284 regressions (71 railroads × 4 outcomes) …")
+def get_loo():
+    """Leave-one-out estimates. Read from data/leave_one_out.csv (made with `python -m src.analysis`)
+    so the page loads fast; re-estimated if the file is missing."""
+    path = Path(__file__).parent / "data" / "leave_one_out.csv"
+    if path.exists():
+        return pd.read_csv(path)
+    rr, _ = get_data()
+    return ext_leave_one_out(rr)
 
 
 @st.cache_data
@@ -94,7 +114,7 @@ st.markdown(
 st.write("")
 st.write("")
 st.markdown('<h4 class="fade-up" style="animation-delay:.3s">After 1921, a railroad that had sold all its bonds through its board bankers had …</h4>', unsafe_allow_html=True)
-components.html(kpi_row_html([
+st.iframe(kpi_row_html([
     {"value": round(base["intrate"]["theta"] * 100, 2), "decimals": 1, "prefix": "+", "suffix": " pp",
      "label": "higher interest rate", "sub": "on its debt (average: 4.8%)", "grad": GRADIENTS["up"], "halo": HALOS["up"]},
     {"value": round(base["investment"]["theta"] * 100, 2), "decimals": 1, "prefix": "", "suffix": " pp",
@@ -104,7 +124,7 @@ components.html(kpi_row_html([
     {"value": 20, "decimals": 0, "prefix": "", "suffix": " of 71",
      "label": "railroads fully tied", "sub": "≥ 90% of their bonds sold by board bankers", "grad": GRADIENTS["neutral"],
      "halo": HALOS["neutral"]},
-]), height=215)
+]), height="content")
 st.caption("Compared with a railroad without such ties, holding fixed firm and year differences, "
            "firm size and each railroad's own trend.")
 
@@ -122,8 +142,8 @@ card(c3, "💡 The answer", halo="rgba(191, 90, 242, 0.38)", delay=0.9, text=
      "<b>fully</b> tied railroads.")
 
 st.write("")
-tab1, tab2, tab3, tab4, tab5 = st.tabs(
-    ["📈 Results", "🔍 How we know", "🧪 Test it yourself", "⚠️ Caveats", "🎓 Quiz"])
+tab1, tab2, tab_ext, tab3, tab4, tab5 = st.tabs(
+    ["📈 Results", "🔍 How we know", "🧩 Our extensions", "🧪 Test it yourself", "⚠️ Caveats", "🎓 Quiz"])
 
 # =========================================================================================
 # Tab 1: Results
@@ -157,15 +177,22 @@ with tab1:
                    "gap in that single year is not statistically clear – with only ~70 railroads, single "
                    "years are noisy.")
 
-    with st.expander("📊 The regression table – one number for the whole period after 1920"):
-        st.markdown(
-            "Railroads are compared by their **share of debt sold by board bankers in 1913** (0 to 1). "
-            "The number is the effect for a share of 1 vs. 0 after 1920. "
-            "**Industrials and utilities** were not covered by the law: if a general change in banking "
-            "drove the result, they would show an effect too – they do not. "
-            "Stars: \\*\\*\\* p<0.01, \\*\\* p<0.05, \\* p<0.1.")
-        st.dataframe(get_table(), hide_index=True, width="stretch")
-        st.caption("Replicates Table 4 of Frydman & Hilt (2017). Standard errors clustered by firm.")
+    st.write("")
+    with st.expander("📊 The regression table – one number for the whole period after 1920", expanded=True):
+        sample = st.segmented_control(
+            "Sample", ["rr", "iu"], default="rr", key="tab_sample",
+            format_func=lambda s: "🚂 Railroads (affected by the law)" if s == "rr"
+            else "🏭 Industrials & utilities (not affected)")
+        sample = sample or "rr"   # clicking the selected pill again would deselect it
+        if sample == "rr":
+            st.markdown("Railroads are compared by their **share of debt sold by board bankers in 1913** (0 to 1). "
+                        "All four effects are significant and point the same way: the bankers were useful.")
+        else:
+            st.markdown("**Falsification test.** Industrials and utilities were not covered by the law. If a general "
+                        "change in banking drove the result, they would show an effect too – **none of the four "
+                        "effects is significant**.")
+        st.markdown(main_table_html(get_table(sample), sample, highlight=y_sel), unsafe_allow_html=True)
+        st.caption("Replicates Table 4 of Frydman & Hilt (2017). The column of the outcome selected above is marked.")
 
 # =========================================================================================
 # Tab 2: Research design
@@ -205,6 +232,85 @@ with tab2:
             "- $X_{it}$: firm size and one control per outcome. Standard errors are clustered by railroad.\n\n"
             "**Key assumption (parallel trends):** without the law, tied and other railroads would have kept "
             "moving in parallel, apart from the trend.")
+
+# =========================================================================================
+# Tab: our extensions from the replication (PS3: E6, E1, E4)
+# =========================================================================================
+EXT_TEXT = {
+    "groups": ("Is it a smooth effect – or just the fully tied railroads?",
+               "The paper assumes the effect grows **linearly** with the share. But almost all railroads have a share "
+               "of 0 or of at least 0.9. We replace the share with two groups and compare each with the 31 untied "
+               "railroads. If the effect were linear, the partly tied railroads (average share 0.46) should show about "
+               "half of the full effect – the ◇ marks that prediction."),
+    "trend": ("How much does the result depend on the trend term?",
+              "The paper lets tied railroads follow their **own linear trend** (θ2). We drop it and run a simple "
+              "before–after comparison."),
+    "loo": ("Do a few railroads drive the result?",
+            "Only about 20 railroads carry the result. We re-estimate the regression **71 times**, each time "
+            "without one railroad. If one railroad mattered a lot, its dot would stand out."),
+}
+
+with tab_ext:
+    section("Our extensions", "Three checks the authors did not run")
+    st.markdown("From our replication. Pick a check and an outcome – the charts and the takeaway update.")
+    c1, c2 = st.columns([3, 2])
+    ext = c1.segmented_control("Check", list(EXT_TEXT), default="groups", key="ext_kind",
+                               format_func=lambda e: {"groups": "E6 · Three groups", "trend": "E1 · Without trend",
+                                                      "loo": "E4 · Leave one out"}[e]) or "groups"
+    y_ext = c2.radio("Outcome", list(OUTCOMES), index=1, horizontal=True, key="ext_outcome",
+                     format_func=lambda k: OUTCOMES[k]["short"])
+    pp_e = OUTCOMES[y_ext]["pp"]
+    nt, groups, counts = get_extensions()
+    title, text = EXT_TEXT[ext]
+
+    left, right = st.columns([3, 2], gap="large")
+    with left:
+        st.markdown(f"#### {title}")
+        st.markdown(text)
+        if ext == "groups":
+            st.plotly_chart(three_groups_chart(groups, counts, y_ext, pp=pp_e), width="stretch",
+                            config={"displayModeBar": False})
+        elif ext == "trend":
+            st.plotly_chart(no_trend_chart(nt, y_ext, pp=pp_e), width="stretch", config={"displayModeBar": False})
+        else:
+            loo = get_loo()
+            st.plotly_chart(loo_chart(loo, base[y_ext]["theta"], y_ext, pp=pp_e), width="stretch",
+                            config={"displayModeBar": False})
+            st.caption("Hover over a dot to see which railroad was left out.")
+
+    with right:
+        st.write("")
+        if ext == "groups":
+            d = groups[groups["outcome"] == y_ext].set_index("group")
+            st.metric("Fully tied", fmt_effect(d.loc["full", "theta"], pp_e), help=f"p = {d.loc['full', 'p']:.3f}")
+            st.metric("Partly tied", fmt_effect(d.loc["partial", "theta"], pp_e), help=f"p = {d.loc['partial', 'p']:.3f}")
+            card(st, "Takeaway", halo="rgba(10,132,255,0.4)", text=
+                 "The effects sit in the <b>fully tied</b> group. For partly tied railroads they are smaller and "
+                 "mostly not significant – for investment there is no effect at all. The linearity test "
+                 f"(p = {d['p_linear'].iloc[0]:.2f}) does not reject, but with ~20 railroads per group it has little power.")
+        elif ext == "trend":
+            d = nt[nt["outcome"] == y_ext].set_index("spec")
+            st.metric("With trend (paper)", fmt_effect(d.loc["With trend (paper)", "theta"], pp_e),
+                      help=f"p = {d.loc['With trend (paper)', 'p']:.3f}")
+            st.metric("Without trend", fmt_effect(d.loc["Without trend", "theta"], pp_e),
+                      help=f"p = {d.loc['Without trend', 'p']:.3f}")
+            card(st, "Takeaway", halo="rgba(191,90,242,0.4)", text=
+                 "Without the trend, the effect on <b>Tobin's q disappears</b>. Investment and leverage get smaller "
+                 "and are only significant at 10%. The <b>interest rate</b> stays strongly significant – the most "
+                 "robust result.")
+        else:
+            d = loo[loo["outcome"] == y_ext]
+            st.metric("Range of the 71 estimates",
+                      f"{fmt_effect(d['theta'].min(), pp_e)} to {fmt_effect(d['theta'].max(), pp_e)}")
+            st.metric("Significant at 5%", f"{(d['p'] < 0.05).mean():.0%}")
+            card(st, "Takeaway", halo="rgba(255,159,10,0.4)", text=
+                 "The estimates stay in a <b>narrow range and never change sign</b>, and all are significant at "
+                 "10%. No single railroad drives the result. At 5%, some estimates for q and the interest rate "
+                 "lose significance – these two results are the less precise ones.")
+
+    st.write("")
+    with st.expander("📋 All checks in one table (Table 3 of our report)"):
+        st.markdown(robustness_table_html(nt, groups, get_loo()), unsafe_allow_html=True)
 
 # =========================================================================================
 # Tab 3: Robustness playground

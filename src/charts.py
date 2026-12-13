@@ -185,3 +185,68 @@ def compare_chart(base, mine, pp=True, height=240):
     fig.update_layout(hovermode="closest")
     return _base_layout(fig, height,
                         xtitle="Effect after 1920 with 95% confidence interval" + (" (pp)" if pp else ""))
+
+
+# --- Our extensions (PS3) ---------------------------------------------------------------
+PURPLE = "#bf5af2"
+
+
+def _ci_bars(fig, labels, rows, colours, k, unit):
+    """Horizontal coefficient plot with 95% intervals, one row per label."""
+    for lab, r, col in zip(labels, rows, colours):
+        fig.add_trace(go.Scatter(
+            x=[r["theta"] * k], y=[lab], mode="markers", marker=dict(size=18, color=col),
+            error_x=dict(type="data", symmetric=False, array=[(r["hi"] - r["theta"]) * k],
+                         arrayminus=[(r["theta"] - r["lo"]) * k], color=col, thickness=3, width=8),
+            hovertemplate=f"{lab}: %{{x:.2f}}{unit}<br>p-value: {r['p']:.3f}<extra></extra>", showlegend=False))
+    fig.add_vline(x=0, line=dict(color="rgba(255,255,255,0.5)", width=1))
+    fig.update_yaxes(autorange="reversed", showgrid=False)
+    fig.update_layout(hovermode="closest")
+
+
+def three_groups_chart(groups, counts, y, pp=True, height=280):
+    """E6: effect for partially and fully tied railroads (vs. untied), plus the linear prediction."""
+    k, unit = (100, " pp") if pp else (1, "")
+    d = groups[groups["outcome"] == y].set_index("group")
+    fig = go.Figure()
+    labels = [f"Partly tied ({counts['partial']})", f"Fully tied ({counts['full']})"]
+    _ci_bars(fig, labels, [d.loc["partial"], d.loc["full"]], [ORANGE, BLUE], k, unit)
+    pred = counts["k"] * d.loc["full", "theta"] * k
+    fig.add_trace(go.Scatter(x=[pred], y=[labels[0]], mode="markers", name="Linear model predicts",
+                             marker=dict(symbol="diamond-open", size=16, color=TEXT, line=dict(width=2)),
+                             hovertemplate=f"Linear model predicts: %{{x:.2f}}{unit}<extra></extra>"))
+    _base_layout(fig, height, xtitle="Effect after 1920 vs. untied railroads, 95% CI" + (" (pp)" if pp else ""))
+    fig.update_layout(showlegend=True)
+    return fig
+
+
+def no_trend_chart(nt, y, pp=True, height=240):
+    """E1: theta1 with and without the differential trend."""
+    k, unit = (100, " pp") if pp else (1, "")
+    d = nt[nt["outcome"] == y].set_index("spec")
+    fig = go.Figure()
+    _ci_bars(fig, ["With trend (paper)", "Without trend"],
+             [d.loc["With trend (paper)"], d.loc["Without trend"]], [GREY, PURPLE], k, unit)
+    return _base_layout(fig, height, xtitle="Effect after 1920 (share 1 vs. 0), 95% CI" + (" (pp)" if pp else ""))
+
+
+def loo_chart(loo, base_theta, y, pp=True, height=330):
+    """E4: the 71 leave-one-out estimates, sorted; blue = significant at 5%."""
+    k, unit = (100, " pp") if pp else (1, "")
+    d = loo[loo["outcome"] == y].sort_values("theta").reset_index(drop=True)
+    sig = d["p"] < 0.05
+    fig = go.Figure()
+    for mask, name, col in [(sig, "Significant at 5%", BLUE), (~sig, "Not significant at 5%", GREY)]:
+        fig.add_trace(go.Scatter(
+            x=d.index[mask] + 1, y=d.loc[mask, "theta"] * k, mode="markers", name=name,
+            marker=dict(size=9, color=col, line=dict(width=0)),
+            customdata=d.loc[mask, ["name", "p"]].values,
+            hovertemplate="Without %{customdata[0]}<br>θ1 = %{y:.2f}" + unit + ", p = %{customdata[1]:.3f}<extra></extra>"))
+    fig.add_hline(y=base_theta * k, line=dict(color=ORANGE, width=2, dash="dot"),
+                  annotation_text="All 71 railroads", annotation_position="top left",
+                  annotation_font=dict(color=ORANGE, size=12))
+    fig.add_hline(y=0, line=dict(color="rgba(255,255,255,0.4)", width=1))
+    fig.update_layout(hovermode="closest")
+    fig.update_xaxes(showticklabels=False)
+    return _base_layout(fig, height, ytitle="θ1" + (" (pp)" if pp else ""),
+                        xtitle="71 regressions, each without one railroad (sorted)")

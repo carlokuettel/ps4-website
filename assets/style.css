@@ -120,6 +120,52 @@ div[data-testid="stExpander"] summary {font-weight: 600;}
 hr {border-color: rgba(255,255,255,0.1) !important;}
 a {color: #2997ff !important;}
 
+/* regression tables: glass, rows slide in one after another, θ1 row glows */
+.reg-wrap {overflow-x: auto; margin: 0.4rem 0 0.2rem;}
+table.reg {width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.95rem;
+           font-variant-numeric: tabular-nums; color: #d2d2d7;}
+table.reg th, table.reg td {border: none !important;}
+table.reg thead th {padding: 0.85rem 0.9rem; font-weight: 600; color: #f5f5f7; text-align: center;
+           border-bottom: 1px solid rgba(255,255,255,0.16) !important; background: rgba(255,255,255,0.05);}
+table.reg thead th:first-child {border-top-left-radius: 16px;}
+table.reg thead th:last-child {border-top-right-radius: 16px;}
+table.reg tbody th {text-align: left; font-weight: 500; color: #d2d2d7; padding: 0.7rem 0.9rem; white-space: nowrap;}
+table.reg td {text-align: center; padding: 0.6rem 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.06) !important;}
+table.reg tbody th {border-bottom: 1px solid rgba(255,255,255,0.06) !important;}
+table.reg tbody tr {animation: rowIn .6s cubic-bezier(.2,.8,.2,1) both; transition: background .25s ease;}
+table.reg tbody tr:hover {background: rgba(255,255,255,0.045);}
+@keyframes rowIn {from {opacity: 0; transform: translateY(10px);} to {opacity: 1; transform: none;}}
+table.reg .b {display: block; font-weight: 600; color: #f5f5f7;}
+table.reg .b sup {font-size: .7em; margin-left: 1px; color: inherit;}
+table.reg .b.sig {color: #64d2ff; text-shadow: 0 0 14px rgba(10,132,255,0.55);}
+table.reg .se {display: block; font-size: .8rem; color: #86868b; margin-top: 1px;}
+table.reg .tag {display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; font-size: .72rem;
+           color: #a1a1a6; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.10);}
+table.reg .na {color: #48484a;}
+table.reg tr.main {background: linear-gradient(90deg, rgba(10,132,255,0.16), rgba(10,132,255,0.04));}
+table.reg tr.main th {color: #f5f5f7; font-weight: 700;}
+table.reg tr.main .b {font-size: 1.08rem;}
+table.reg tr.first th, table.reg tr.first td {border-top: 1px solid rgba(255,255,255,0.18) !important;}
+table.reg tr.stat td {color: #a1a1a6;}
+table.reg .grp {display: block; font-size: .75rem; font-weight: 600; letter-spacing: .02em; margin-bottom: 2px;
+           background: linear-gradient(90deg, #0a84ff, #bf5af2); -webkit-background-clip: text;
+           background-clip: text; color: transparent;}
+table.reg th.hl, table.reg td.hl {background: rgba(255,255,255,0.06);}
+table.reg thead th.hl {color: #fff; box-shadow: inset 0 -2px 0 #0a84ff;}
+.reg-note {font-size: .82rem; color: #86868b; margin-top: .7rem; line-height: 1.45;}
+
+/* segmented controls (pills) in glass */
+[data-testid="stButtonGroup"] button {border-radius: 999px !important; background: rgba(255,255,255,0.06) !important;
+    border: 1px solid rgba(255,255,255,0.12) !important; color: #d2d2d7 !important; transition: all .25s ease;}
+[data-testid="stButtonGroup"] button[aria-checked="true"], [data-testid="stButtonGroup"] button[kind$="Active"] {
+    background: #f5f5f7 !important; color: #000 !important; border-color: #f5f5f7 !important;}
+[data-testid="stButtonGroup"] button[aria-checked="true"] p, [data-testid="stButtonGroup"] button[kind$="Active"] p {color: #000 !important;}
+
+/* key-number row: let the glow of the cards spill over the edge of its embedded box */
+.stElementContainer:has(> [data-testid="stIFrame"]) {margin: -26px 0 -44px;}
+[data-testid="stIFrame"] {margin: 0 -40px; width: calc(100% + 80px) !important; max-width: none !important;}
+@media (max-width: 640px) {[data-testid="stIFrame"] {margin: 0 -28px; width: calc(100% + 56px) !important;}}
+
 /* respect the system setting "reduce motion" */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {animation: none !important; transition: none !important;}

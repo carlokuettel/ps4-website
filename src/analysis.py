@@ -67,21 +67,6 @@ def coef(m, var):
             "lo": lo, "hi": hi, "n": int(m.nobs)}
 
 
-# --- Table: main result (railroads) and falsification test (industrials & utilities) ---
-def main_table(rr, iu):
-    rows = []
-    for sample, df, firm, key in [("Railroads (affected by the law)", rr, "RRid", "extra"),
-                                  ("Industrials & utilities (not affected)", iu, "ID", "extra_iu")]:
-        for y, o in OUTCOMES.items():
-            m = fit(df, y, ["pctundw13post20", "pctundw13trend"], o[key], firm)
-            c = coef(m, "pctundw13post20")
-            rows.append({"Sample": sample, "Outcome": o["short"],
-                         "Effect after 1920 (θ1)": f"{c['theta']:.3f}{stars(c['p'])}",
-                         "Std. error": f"({c['se']:.3f})", "p-value": round(c["p"], 3),
-                         "Observations": c["n"]})
-    return pd.DataFrame(rows)
-
-
 # --- Event study: one coefficient per year, high board underwriting vs. other railroads ---
 def event_study(rr, y):
     df = rr.copy()
@@ -141,3 +126,78 @@ def group_means(rr, y):
     d = rr.dropna(subset=["highundw13", "pctundw13", y])
     g = d.groupby(["year", "highundw13"])[y].mean().unstack()
     return pd.DataFrame({"year": g.index, "tied": g[1.0].values, "other": g[0.0].values})
+
+
+# --- Full regression table (like Table 4 of the paper) ---------------------------------
+CONTROL_LABELS = {"lLassets": "Firm size (log lagged assets)"}
+
+
+def full_table(df, sample="rr"):
+    """All coefficients of the main specification for the four outcomes of one sample.
+    Returns {outcome: {"coefs": {var: (b, se, p)}, "controls": [...], "n", "r2", "mean20"}}."""
+    firm, key = ("RRid", "extra") if sample == "rr" else ("ID", "extra_iu")
+    out = {}
+    for y, o in OUTCOMES.items():
+        m = fit(df, y, ["pctundw13post20", "pctundw13trend"], o[key], firm)
+        extra = _controls(o[key])[1:]
+        coefs = {v: (m.params[v], m.bse[v], m.pvalues[v])
+                 for v in ["pctundw13post20", "pctundw13trend", "lLassets"] + extra}
+        # 1920 mean as reported in the paper: all railroads; for industrials & utilities the regression sample
+        d = df if sample == "rr" else df.dropna(subset=[y, "pctundw13post20", "pctundw13trend"] + _controls(o[key]))
+        out[y] = {"coefs": coefs, "controls": extra, "n": int(m.nobs), "r2": m.rsquared,
+                  "mean20": float(d.loc[d["year"] == 1920, y].mean())}
+    return out
+
+
+# --- Our extensions from PS3 (E1, E4, E6) ----------------------------------------------
+def ext_no_trend(rr):
+    """E1: theta1 with and without the differential trend, for all four outcomes."""
+    rows = []
+    for y, o in OUTCOMES.items():
+        for trend in (True, False):
+            t = ["pctundw13post20", "pctundw13trend"] if trend else ["pctundw13post20"]
+            c = coef(fit(rr, y, t, o["extra"]), "pctundw13post20")
+            rows.append({"outcome": y, "spec": "With trend (paper)" if trend else "Without trend", **c})
+    return pd.DataFrame(rows)
+
+
+def ext_three_groups(rr):
+    """E6: replace the share by two dummies (partial: 0 < share < 0.9, full: share >= 0.9; reference: 0),
+    each interacted with post-1920 and the trend. Also tests linearity: partial = mean share x full."""
+    df = rr.dropna(subset=["pctundw13"]).copy()
+    s = df["pctundw13"]
+    df["full"] = (s >= 0.9 - 1e-6).astype(float)
+    df["partial"] = ((s > 0) & (s < 0.9 - 1e-6)).astype(float)
+    for g in ("full", "partial"):
+        df[f"{g}_post"] = df[g] * df["post20"]
+        df[f"{g}_trend"] = df[g] * df["time"]
+    firms = df.groupby("RRid")["pctundw13"].first()
+    k = float(firms[(firms > 0) & (firms < 0.9 - 1e-6)].mean())     # mean share in the partial group
+    rows = []
+    for y, o in OUTCOMES.items():
+        m = fit(df, y, ["partial_post", "full_post", "partial_trend", "full_trend"], o["extra"])
+        p_lin = float(m.t_test(f"partial_post - {k} * full_post = 0").pvalue)
+        for g in ("partial", "full"):
+            rows.append({"outcome": y, "group": g, **coef(m, f"{g}_post"), "p_linear": p_lin})
+    counts = {"none": int((firms == 0).sum()), "partial": int(((firms > 0) & (firms < 0.9 - 1e-6)).sum()),
+              "full": int((firms >= 0.9 - 1e-6).sum()), "k": k}
+    return pd.DataFrame(rows), counts
+
+
+def ext_leave_one_out(rr):
+    """E4: re-estimate the main specification 71 times, each time without one railroad."""
+    names = rr.dropna(subset=["pctundw13"]).groupby("RRid")["cname"].first()
+    rows = []
+    for rid, name in names.items():
+        d = rr[rr["RRid"] != rid]
+        for y, o in OUTCOMES.items():
+            c = coef(fit(d, y, ["pctundw13post20", "pctundw13trend"], o["extra"]), "pctundw13post20")
+            rows.append({"outcome": y, "RRid": rid, "name": name, "theta": c["theta"], "p": c["p"]})
+    return pd.DataFrame(rows)
+
+
+if __name__ == "__main__":
+    # pre-computes the 284 leave-one-out regressions for the website:  python -m src.analysis
+    rr, _ = load_data()
+    ext_leave_one_out(rr).to_csv(DATA / "leave_one_out.csv", index=False)
+    print("saved", DATA / "leave_one_out.csv")
