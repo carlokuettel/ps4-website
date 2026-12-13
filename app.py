@@ -103,6 +103,11 @@ def section(eyebrow, title):
                 unsafe_allow_html=True)
 
 
+def takeaway(key, text):
+    st.markdown(f'<div class="takeaway"><span class="k">{key}:</span><span>{text}</span></div>',
+                unsafe_allow_html=True)
+
+
 def card(col, title, text, halo="rgba(10,132,255,0.35)", delay=None):
     anim = f' fade-up" style="--halo: {halo}; animation-delay: {delay}s' if delay is not None else f'" style="--halo: {halo}'
     col.markdown(f'<div class="card{anim}"><h4>{title}</h4>{text}</div>', unsafe_allow_html=True)
@@ -195,12 +200,14 @@ with tab1:
             else "🏭 Industrials & utilities (not affected)")
         sample = sample or "rr"   # clicking the selected pill again would deselect it
         if sample == "rr":
-            st.markdown("Railroads are compared by their **share of debt sold by board bankers in 1913** (0 to 1). "
-                        "All four effects are significant and point the same way: the bankers were useful.")
+            takeaway("In short", "all four effects are significant and point the same way – losing the board "
+                                 "bankers made borrowing dearer, investment lower and the railroads less valuable.")
+            st.markdown("Railroads are compared by their **share of debt sold by board bankers in 1913** (0 to 1).")
         else:
+            takeaway("In short", "none of the four effects is significant – the result is not a general change "
+                                 "in banking after 1920.")
             st.markdown("**Falsification test.** Industrials and utilities were not covered by the law. If a general "
-                        "change in banking drove the result, they would show an effect too – **none of the four "
-                        "effects is significant**.")
+                        "change in banking drove the result, they would show an effect too.")
         st.markdown(main_table_html(get_table(sample), sample, highlight=y_sel), unsafe_allow_html=True)
         st.caption("Replicates Table 4 of Frydman & Hilt (2017). The column of the outcome selected above is marked.")
 
@@ -354,6 +361,8 @@ with tab_ext:
 
     st.write("")
     with st.expander("📋 All checks in one table (Table 3 of our report)", expanded=True):
+        takeaway("In short", "the effect comes from the fully tied railroads, no single railroad drives it, the "
+                             "interest rate is the most robust result and the effect on q depends on the trend.")
         st.markdown(robustness_table_html(nt, groups, get_loo()), unsafe_allow_html=True)
 
 # =========================================================================================
@@ -367,21 +376,34 @@ with tab3:
     largest5 = rl.nlargest(5, "assets13")["RRid"].tolist()
 
     ctrl, res = st.columns([2, 3], gap="large")
+    # the paper's choices; the reset button puts every control back to these (the outcome stays)
+    PAPER_SPEC = {"pg_measure": "share", "pg_cutoff": 0.90, "pg_trend": True, "pg_drop_big": False,
+                  "pg_drop_named": [], "pg_years": (1905, 1929)}
+    for k, v in PAPER_SPEC.items():
+        st.session_state.setdefault(k, v)
+
+    def reset_playground():
+        for k, v in PAPER_SPEC.items():
+            st.session_state[k] = v
+
     with ctrl:
         with st.container(border=True):
             y_pg = st.radio("Outcome", list(OUTCOMES), horizontal=True,
                             format_func=lambda k: OUTCOMES[k]["short"], key="pg_outcome")
-            measure = st.radio("How to measure ties to bankers", ["share", "binary"], horizontal=True,
+            measure = st.radio("How to measure ties to bankers", ["share", "binary"], horizontal=True, key="pg_measure",
                                format_func=lambda m: "Share 0–1 (paper)" if m == "share" else "Tied: yes / no")
-            cutoff = st.slider("Tied if share is at least …", 0.10, 1.00, 0.90, 0.05,
+            cutoff = st.slider("Tied if share is at least …", 0.10, 1.00, step=0.05, key="pg_cutoff",
                                disabled=(measure == "share"),
                                help="Only used for 'Tied: yes / no'. The paper's 'high' group uses 0.9.")
-            trend = st.toggle("Allow tied railroads their own trend (θ2)", value=True,
+            trend = st.toggle("Allow tied railroads their own trend (θ2)", key="pg_trend",
                               help="The paper includes it. Switch it off for a simple before–after comparison.")
-            drop_big = st.checkbox("Drop the 5 largest railroads")
-            drop_named = st.multiselect("Drop specific railroads", rl["RRid"].tolist(),
+            drop_big = st.checkbox("Drop the 5 largest railroads", key="pg_drop_big")
+            drop_named = st.multiselect("Drop specific railroads", rl["RRid"].tolist(), key="pg_drop_named",
                                         format_func=lambda i: rl.set_index("RRid").loc[i, "name"])
-            years = st.slider("Years in the sample", 1905, 1929, (1905, 1929))
+            years = st.slider("Years in the sample", 1905, 1929, key="pg_years")
+            is_paper = all(st.session_state[k] == v for k, v in PAPER_SPEC.items())
+            st.button("↺  Back to the paper's specification", on_click=reset_playground, width="stretch",
+                      disabled=is_paper, help="Undo all changes (the outcome stays).")
 
     drop_ids = tuple(sorted(set(drop_named) | (set(largest5) if drop_big else set())))
     pp = OUTCOMES[y_pg]["pp"]

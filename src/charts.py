@@ -18,6 +18,17 @@ PERIODS = [  # background shading: (start, end, label, colour)
 ]
 
 
+def _num(v, unit=""):
+    """Signed number with a real minus sign, e.g. −2.16 pp."""
+    return f"{v:+.2f}{unit}".replace("-", "−")
+
+
+def _clear(p):
+    """p-value in plain words."""
+    return ("statistically clear" if p < 0.05 else "weak evidence" if p < 0.1 else "not statistically clear") \
+        + f" (p = {p:.3f})"
+
+
 def _base_layout(fig, height, ytitle=None, xtitle=None):
     fig.update_layout(
         height=height, margin=dict(l=10, r=10, t=36, b=10),
@@ -87,15 +98,20 @@ def means_chart(gm, label, pp=True, height=470):
     pad = (hi - lo) * 0.14
     ylo, yhi = lo - pad, hi + pad * 1.6
 
+    diff = [a - b for a, b in zip(yt, yo)]
+    word = "pp" if pp else ""
+
     def traces(n):
         x, a, b = years[:n], yt[:n], yo[:n]
+        gap = [f"{abs(d):.2f} {word} {'above' if d > 0 else 'below'} the others".replace("  ", " ") for d in diff[:n]]
         return _period_traces(years[n - 1], ylo, yhi) + _glow(x, a, "10, 132, 255") + [
             go.Scatter(x=x, y=b, name="Other railroads", mode="lines+markers",
                        line=dict(color=GREY, width=3, shape="spline", smoothing=0.3), marker=dict(size=6),
-                       hovertemplate="%{y:.2f}" + unit),
+                       hovertemplate="Other railroads: %{y:.2f}" + unit + "<extra></extra>"),
             go.Scatter(x=x, y=a, name="Tied railroads (≥ 90% via board bankers)", mode="lines+markers",
                        line=dict(color=BLUE, width=4, shape="spline", smoothing=0.3), marker=dict(size=7),
-                       hovertemplate="%{y:.2f}" + unit)]
+                       customdata=gap,
+                       hovertemplate="Tied railroads: %{y:.2f}" + unit + " – %{customdata}<extra></extra>")]
 
     fig = go.Figure(data=traces(len(years)))
     fig.frames = [go.Frame(data=traces(n), name=str(years[n - 1])) for n in range(1, len(years) + 1)]
@@ -127,9 +143,18 @@ def event_chart(es, label, pp=True, show_ci=True, height=420, pretrend_p=None):
     for tr in _glow(es["year"], es["phi"] * k, "10, 132, 255"):
         tr.line.shape = "linear"
         fig.add_trace(tr)
+    word = " pp" if pp else ""
+    text = []
+    for yr, v, lo, hi in zip(es["year"], es["phi"] * k, es["lo"] * k, es["hi"] * k):
+        if yr == 1905:
+            text.append("Starting point (gap set to 0)")
+            continue
+        clear = "clearly different from 1905" if (lo > 0 or hi < 0) else "not clearly different from 1905"
+        text.append(f"The gap was {abs(v):.2f}{word} {'larger' if v > 0 else 'smaller'} than in 1905"
+                    f"<br><span style='color:#a1a1a6'>95% range {lo:.2f} to {hi:.2f} – {clear}</span>")
     fig.add_trace(go.Scatter(x=es["year"], y=es["phi"] * k, mode="lines+markers",
-                             line=dict(color=BLUE, width=3.5), marker=dict(size=6),
-                             name="Gap: tied minus other railroads", hovertemplate="%{y:.2f}" + unit))
+                             line=dict(color=BLUE, width=3.5), marker=dict(size=6), text=text,
+                             name="Gap: tied minus other railroads", hovertemplate="%{text}<extra></extra>"))
     fig.add_hline(y=0, line=dict(color="rgba(255,255,255,0.5)", width=1))
     if pretrend_p is not None:
         ok = pretrend_p >= 0.1
@@ -154,9 +179,13 @@ def histogram(shares, height=340):
         counts.append(int(((s > lo) & upper).sum()))
     counts.append(int((s >= 0.9).sum()))
     colours = [GREY] * (len(labels) - 1) + [BLUE]
+    words = (["sold none of their bonds through their board bankers"]
+             + [f"sold {a * 10}–{(a + 1) * 10}% of their bonds through their board bankers" for a in range(9)]
+             + ["sold at least 90% of their bonds through their board bankers"])
+    hover = [f"{c} railroad{'s' if c != 1 else ''} {w}" for c, w in zip(counts, words)]
     fig = go.Figure(go.Bar(x=labels, y=counts, marker=dict(color=colours, cornerradius=6), text=counts,
                            textposition="outside", textfont=dict(color=TEXT),
-                           hovertemplate="Share %{x}: %{y} railroads<extra></extra>"))
+                           customdata=hover, hovertemplate="%{customdata}<extra></extra>"))
     fig.add_annotation(x="0", y=counts[0], text="no ties", showarrow=False, yshift=40, font=dict(color=MUTED))
     fig.add_annotation(x="≥ 0.9", y=counts[-1], text="fully tied", showarrow=False, yshift=40, font=dict(color=BLUE))
     fig.update_layout(bargap=0.18, hovermode="closest")
@@ -202,7 +231,9 @@ def compare_chart(base, mine, pp=True, height=240):
             x=[r["theta"] * k], y=[name], mode="markers", marker=dict(size=18, color=colour),
             error_x=dict(type="data", symmetric=False, array=[(r["hi"] - r["theta"]) * k],
                          arrayminus=[(r["theta"] - r["lo"]) * k], color=colour, thickness=3, width=8),
-            hovertemplate=f"{name}: %{{x:.2f}}{unit}<extra></extra>", showlegend=False))
+            hovertemplate=(f"<b>{name}</b>: effect of {_num(r['theta'] * k, unit)}<br>95% range "
+                           f"{_num(r['lo'] * k)} to {_num(r['hi'] * k)} – {_clear(r['p'])}<extra></extra>"),
+            showlegend=False))
     fig.add_vline(x=0, line=dict(color="rgba(255,255,255,0.5)", width=1))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_layout(hovermode="closest")
@@ -221,7 +252,9 @@ def _ci_bars(fig, labels, rows, colours, k, unit):
             x=[r["theta"] * k], y=[lab], mode="markers", marker=dict(size=18, color=col),
             error_x=dict(type="data", symmetric=False, array=[(r["hi"] - r["theta"]) * k],
                          arrayminus=[(r["theta"] - r["lo"]) * k], color=col, thickness=3, width=8),
-            hovertemplate=f"{lab}: %{{x:.2f}}{unit}<br>p-value: {r['p']:.3f}<extra></extra>", showlegend=False))
+            hovertemplate=(f"<b>{lab}</b>: effect of {_num(r['theta'] * k, unit)}<br>95% range "
+                           f"{_num(r['lo'] * k)} to {_num(r['hi'] * k)} – {_clear(r['p'])}<extra></extra>"),
+            showlegend=False))
     fig.add_vline(x=0, line=dict(color="rgba(255,255,255,0.5)", width=1))
     fig.update_yaxes(autorange="reversed", showgrid=False)
     fig.update_layout(hovermode="closest")
@@ -237,7 +270,8 @@ def three_groups_chart(groups, counts, y, pp=True, height=280):
     pred = counts["k"] * d.loc["full", "theta"] * k
     fig.add_trace(go.Scatter(x=[pred], y=[labels[0]], mode="markers", name="Linear model predicts",
                              marker=dict(symbol="diamond-open", size=16, color=TEXT, line=dict(width=2)),
-                             hovertemplate=f"Linear model predicts: %{{x:.2f}}{unit}<extra></extra>"))
+                             hovertemplate=(f"If the effect grew evenly with the share, partly tied railroads "
+                                            f"would show about {_num(pred, unit)}<extra></extra>")))
     _base_layout(fig, height, xtitle="Effect after 1920 vs. untied railroads, 95% CI" + (" (pp)" if pp else ""))
     fig.update_layout(showlegend=True)
     return fig
@@ -264,7 +298,8 @@ def loo_chart(loo, base_theta, y, pp=True, height=330):
             x=d.index[mask] + 1, y=d.loc[mask, "theta"] * k, mode="markers", name=name,
             marker=dict(size=9, color=col, line=dict(width=0)),
             customdata=d.loc[mask, ["name", "p"]].values,
-            hovertemplate="Without %{customdata[0]}<br>θ1 = %{y:.2f}" + unit + ", p = %{customdata[1]:.3f}<extra></extra>"))
+            hovertemplate="<b>Without %{customdata[0]}</b><br>effect of %{y:.2f}" + unit + " – " + name.lower()
+                          + "<extra></extra>"))
     fig.add_hline(y=base_theta * k, line=dict(color=ORANGE, width=2, dash="dot"),
                   annotation_text="All 71 railroads", annotation_position="top left",
                   annotation_font=dict(color=ORANGE, size=12))
