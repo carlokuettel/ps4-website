@@ -9,7 +9,8 @@ import pandas as pd
 import streamlit as st
 
 from src.analysis import (OUTCOMES, event_study, ext_leave_one_out, ext_no_trend, ext_three_groups,
-                          full_table, group_means, load_data, playground, railroad_list, treatment_shares)
+                          full_table, group_means, load_data, playground, pretrend_p, railroad_list,
+                          railroad_table, treatment_shares)
 
 from src.charts import (compare_chart, event_chart, histogram, loo_chart, means_chart, no_trend_chart,
                         three_groups_chart, timeline)
@@ -17,7 +18,7 @@ from src.kpi import kpi_row_html
 from src.tables import main_table_html, robustness_table_html
 
 TEAM_NAME = "Team [name]"  # placeholder – replace with your team name
-REPO_URL = "https://github.com/[your-account]/[website-repo]"  # placeholder – replace with the repo link
+REPO_URL = "https://github.com/carlokuettel/ps4-website"
 PAPER_URL = "https://doi.org/10.1257/aer.20150143"
 
 st.set_page_config(page_title="Bankers in the boardroom", page_icon="🚂", layout="wide")
@@ -37,6 +38,12 @@ def get_data():
 def get_event_study(y):
     rr, _ = get_data()
     return event_study(rr, y)
+
+
+@st.cache_data
+def get_pretrend(y):
+    rr, _ = get_data()
+    return pretrend_p(rr, y)
 
 
 @st.cache_data
@@ -171,11 +178,14 @@ with tab1:
     else:
         show_ci = st.toggle("Show uncertainty (95% confidence band)", value=True)
         st.plotly_chart(event_chart(get_event_study(y_sel), OUTCOMES[y_sel]["short"],
-                                    pp=OUTCOMES[y_sel]["pp"], show_ci=show_ci), width="stretch")
+                                    pp=OUTCOMES[y_sel]["pp"], show_ci=show_ci,
+                                    pretrend_p=get_pretrend(y_sel)), width="stretch")
         st.caption("Each point: how much larger the gap between tied and other railroads was than in 1905, "
                    "holding fixed firm and year differences and firm size. If the band includes zero, the "
                    "gap in that single year is not statistically clear – with only ~70 railroads, single "
-                   "years are noisy.")
+                   "years are noisy. **Pre-trend test:** a joint F-test that all gaps from 1906 to 1913 are zero. "
+                   "A large p-value means no sign that the groups were already drifting apart before the law – "
+                   "this supports (but cannot prove) parallel trends.")
 
     st.write("")
     with st.expander("📊 The regression table – one number for the whole period after 1920", expanded=True):
@@ -219,6 +229,40 @@ with tab2:
         card(st, "What this means",
              "The result is essentially a comparison of about <b>20 fully tied railroads</b> with the rest – "
              "only 20 railroads lie in between.")
+
+    st.write("")
+    section("Explore the data", "All 71 railroads – sort, filter, search")
+    st.markdown("Click a column header to sort. The last column shows our leave-one-out check: the effect "
+                "if this railroad is dropped from the sample. The closer to the paper's value, the less the "
+                "result depends on it.")
+    f1, f2, f3 = st.columns([2, 2, 2])
+    groups_sel = f1.multiselect("Group", ["Fully tied", "Partly tied", "Not tied"],
+                                default=["Fully tied", "Partly tied", "Not tied"], key="rt_groups")
+    y_rt = f2.selectbox("Outcome for the last column", list(OUTCOMES), index=1, key="rt_outcome",
+                        format_func=lambda k: OUTCOMES[k]["short"])
+    query = f3.text_input("Search a railroad", placeholder="e.g. Pennsylvania", key="rt_search")
+    rt = railroad_table(rr, get_loo())
+    rt = rt[rt["group"].isin(groups_sel)]
+    if query:
+        rt = rt[rt["name"].str.contains(query, case=False, na=False)]
+    k_rt = 100 if OUTCOMES[y_rt]["pp"] else 1
+    show = pd.DataFrame({
+        "Railroad": rt["name"], "Group": rt["group"], "Share 1913": rt["share"],
+        "Total assets 1913 ($ m)": rt["assets13"] / 1e6,
+        "Effect without it": rt[f"loo_{y_rt}"] * k_rt})
+    unit_rt = " pp" if OUTCOMES[y_rt]["pp"] else ""
+    st.dataframe(
+        show, hide_index=True, width="stretch", height=380,
+        column_config={
+            "Share 1913": st.column_config.ProgressColumn(
+                "Share 1913", help="Share of debt up to 1913 sold by bankers on the board", min_value=0,
+                max_value=1, format="%.2f"),
+            "Total assets 1913 ($ m)": st.column_config.NumberColumn(format="%.1f"),
+            "Effect without it": st.column_config.NumberColumn(
+                f"θ1 without it ({OUTCOMES[y_rt]['short']}{unit_rt})",
+                help=f"Paper (all railroads): {base[y_rt]['theta'] * k_rt:.2f}{unit_rt}", format="%.2f")})
+    st.caption(f"{len(show)} of 71 railroads shown. Paper's estimate with all railroads: "
+               f"{base[y_rt]['theta'] * k_rt:+.2f}{unit_rt}.")
 
     with st.expander("🧮 The regression behind the numbers"):
         st.latex(r"y_{it} = \alpha_i + \gamma_t + \theta_1\,(\text{share}_i \times \text{after 1920}_t) "

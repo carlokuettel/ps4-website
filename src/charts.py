@@ -98,8 +98,9 @@ def means_chart(gm, label, pp=True, height=470):
     return _base_layout(fig, height, ytitle=label + (" (%)" if pp else ""))
 
 
-def event_chart(es, label, pp=True, show_ci=True, height=420):
-    """Yearly difference between tied and other railroads, relative to 1905 (event study)."""
+def event_chart(es, label, pp=True, show_ci=True, height=420, pretrend_p=None):
+    """Yearly difference between tied and other railroads, relative to 1905 (event study).
+    pretrend_p: p-value of the joint test that all gaps before the law are zero (shown as a label)."""
     k = 100 if pp else 1
     unit = " pp" if pp else ""
     fig = go.Figure()
@@ -117,6 +118,15 @@ def event_chart(es, label, pp=True, show_ci=True, height=420):
                              line=dict(color=BLUE, width=3.5), marker=dict(size=6),
                              name="Gap: tied minus other railroads", hovertemplate="%{y:.2f}" + unit))
     fig.add_hline(y=0, line=dict(color="rgba(255,255,255,0.5)", width=1))
+    if pretrend_p is not None:
+        ok = pretrend_p >= 0.1
+        fig.add_annotation(
+            x=1909.5, y=0.03, xref="x", yref="paper", showarrow=False, align="center",
+            text=(f"<b>Pre-trend test 1906–1913: p = {pretrend_p:.2f}</b><br>"
+                  + ("no significant gap before the law ✓" if ok else "gaps before the law – be careful")),
+            font=dict(size=12, color="#30d158" if ok else ORANGE),
+            bgcolor="rgba(28,28,30,0.85)", bordercolor="rgba(48,209,88,0.5)" if ok else ORANGE,
+            borderwidth=1, borderpad=8)
     return _base_layout(fig, height, ytitle="Gap vs. 1905" + (" (pp)" if pp else ""))
 
 

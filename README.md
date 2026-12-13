@@ -4,11 +4,12 @@ Interactive website for Problem Set 4 of *Empirical Methods* (University of Zuri
 It presents the paper's research question and main results for a general audience and lets readers test
 how robust the results are.
 
-**Live website:** [link to the Streamlit app]
-**Paper:** Frydman, C. & Hilt, E. (2017). Investment Banks as Corporate Monitors in the Early Twentieth Century
-United States. *American Economic Review*, 107(7), 1938–1970. https://doi.org/10.1257/aer.20150143
-**Data:** authors' replication package, openICPSR project 113038:
-https://www.openicpsr.org/openicpsr/project/113038/version/V1/view
+### 🌐 Live website: https://ps4-website-qsbqgz23tbmk6pdkjvuhcj.streamlit.app/
+
+- **Paper:** Frydman, C. & Hilt, E. (2017). Investment Banks as Corporate Monitors in the Early Twentieth Century
+  United States. *American Economic Review*, 107(7), 1938–1970. https://doi.org/10.1257/aer.20150143
+- **Data:** authors' replication package, openICPSR project 113038:
+  https://www.openicpsr.org/openicpsr/project/113038/version/V1/view
 
 ## What the website shows
 

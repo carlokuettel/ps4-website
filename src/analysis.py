@@ -81,6 +81,15 @@ def event_study(rr, y):
     return pd.concat([ref, out], ignore_index=True)
 
 
+def pretrend_p(rr, y):
+    """Joint F-test that the event-study gaps for 1906-1913 (before the law) are all zero. p-value."""
+    df = rr.copy()
+    for yr in EVENT_YEARS:
+        df[f"hy_{yr}"] = df["highundw13"] * (df["year"] == yr)
+    m = fit(df.dropna(subset=["highundw13"]), y, [f"hy_{yr}" for yr in EVENT_YEARS], OUTCOMES[y]["extra"])
+    return float(m.f_test(", ".join(f"hy_{yr} = 0" for yr in range(1906, 1914))).pvalue)
+
+
 # --- Robustness playground ---------------------------------------------------------
 def playground(rr, y, measure="share", cutoff=0.9, trend=True, drop_ids=(), years=(1905, 1929)):
     """Re-estimate the main specification with the reader's choices. Returns the coefficient on
@@ -110,6 +119,18 @@ def railroad_list(rr):
     size = d[d["year"] == 1913].set_index("RRid")["assets"]
     out = pd.DataFrame({"name": names, "assets13": size}).reset_index()
     return out.sort_values("name")
+
+
+def railroad_table(rr, loo):
+    """One row per railroad: name, 1913 share, group, size, and theta1 when this railroad is left out."""
+    d = rr.dropna(subset=["pctundw13"])
+    first = d.groupby("RRid").agg(name=("cname", "first"), share=("pctundw13", "first"))
+    first["assets13"] = d[d["year"] == 1913].set_index("RRid")["assets"]
+    first["group"] = ["Fully tied" if v >= 0.9 - 1e-6 else "Partly tied" if v > 0 else "Not tied"
+                      for v in first["share"]]   # tolerance: shares of 0.9 are stored as 0.8999999
+    wide = loo.pivot(index="RRid", columns="outcome", values="theta")
+    out = first.join(wide.add_prefix("loo_")).reset_index()
+    return out.sort_values("share", ascending=False)
 
 
 def treatment_shares(rr):
