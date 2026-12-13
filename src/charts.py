@@ -28,7 +28,20 @@ def _base_layout(fig, height, ytitle=None, xtitle=None):
         legend=dict(orientation="h", yanchor="bottom", y=1.04, x=0, font=dict(color=MUTED)))
     fig.update_yaxes(gridcolor=GRID, zeroline=False, color=MUTED, linecolor=GRID)
     fig.update_xaxes(showgrid=False, color=MUTED, linecolor=GRID)
+    return lock(fig)
+
+
+def lock(fig):
+    """Display only: no zooming, panning or box selection, legend entries not clickable (hover still works)."""
+    fig.update_xaxes(fixedrange=True)
+    fig.update_yaxes(fixedrange=True)
+    fig.update_layout(dragmode=False, legend_itemclick=False, legend_itemdoubleclick=False)
     return fig
+
+
+# passed to st.plotly_chart: hide the toolbar, no scroll zoom, no double-click reset
+CONFIG = {"displayModeBar": False, "scrollZoom": False, "doubleClick": False, "showTips": False,
+          "responsive": True}
 
 
 def _periods(fig):
@@ -176,7 +189,7 @@ def timeline(height=190):
     fig.update_yaxes(visible=False, range=[-1, 1])
     fig.update_layout(height=height, margin=dict(l=10, r=10, t=10, b=10),
                       plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-    return fig
+    return lock(fig)
 
 
 def compare_chart(base, mine, pp=True, height=240):

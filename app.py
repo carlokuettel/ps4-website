@@ -12,7 +12,7 @@ from src.analysis import (OUTCOMES, event_study, ext_leave_one_out, ext_no_trend
                           full_table, group_means, load_data, playground, pretrend_p, railroad_list,
                           railroad_table, treatment_shares)
 
-from src.charts import (compare_chart, event_chart, histogram, loo_chart, means_chart, no_trend_chart,
+from src.charts import (CONFIG, compare_chart, event_chart, histogram, loo_chart, means_chart, no_trend_chart,
                         three_groups_chart, timeline)
 from src.kpi import kpi_row_html
 from src.tables import main_table_html, robustness_table_html
@@ -172,14 +172,14 @@ with tab1:
     section("Results", TAKEAWAYS[y_sel])
     if view == "Averages":
         st.plotly_chart(means_chart(get_means(y_sel), OUTCOMES[y_sel]["label"], pp=OUTCOMES[y_sel]["pp"]),
-                        width="stretch", config={"displayModeBar": False})
+                        width="stretch", config=CONFIG)
         st.caption("Blue: the 20 railroads that sold at least 90% of their bonds through bankers on their "
                    "board in 1913. Grey: all other railroads. Raw yearly averages.")
     else:
         show_ci = st.toggle("Show uncertainty (95% confidence band)", value=True)
         st.plotly_chart(event_chart(get_event_study(y_sel), OUTCOMES[y_sel]["short"],
                                     pp=OUTCOMES[y_sel]["pp"], show_ci=show_ci,
-                                    pretrend_p=get_pretrend(y_sel)), width="stretch")
+                                    pretrend_p=get_pretrend(y_sel)), width="stretch", config=CONFIG)
         st.caption("Each point: how much larger the gap between tied and other railroads was than in 1905, "
                    "holding fixed firm and year differences and firm size. If the band includes zero, the "
                    "gap in that single year is not statistically clear – with only ~70 railroads, single "
@@ -209,12 +209,12 @@ with tab1:
 # =========================================================================================
 with tab2:
     section("Research design", "The timing makes it a natural experiment")
-    st.plotly_chart(timeline(), width="stretch", config={"displayModeBar": False})
+    st.plotly_chart(timeline(), width="stretch", config=CONFIG)
 
     left, right = st.columns([3, 2], gap="large")
     with left:
         section("The treatment", "Most railroads relied on their board bankers fully – or not at all")
-        st.plotly_chart(histogram(treatment_shares(rr)), width="stretch")
+        st.plotly_chart(histogram(treatment_shares(rr)), width="stretch", config=CONFIG)
     with right:
         st.write("")
         card(st, "The comparison",
@@ -313,13 +313,13 @@ with tab_ext:
         st.markdown(text)
         if ext == "groups":
             st.plotly_chart(three_groups_chart(groups, counts, y_ext, pp=pp_e), width="stretch",
-                            config={"displayModeBar": False})
+                            config=CONFIG)
         elif ext == "trend":
-            st.plotly_chart(no_trend_chart(nt, y_ext, pp=pp_e), width="stretch", config={"displayModeBar": False})
+            st.plotly_chart(no_trend_chart(nt, y_ext, pp=pp_e), width="stretch", config=CONFIG)
         else:
             loo = get_loo()
             st.plotly_chart(loo_chart(loo, base[y_ext]["theta"], y_ext, pp=pp_e), width="stretch",
-                            config={"displayModeBar": False})
+                            config=CONFIG)
             st.caption("Hover over a dot to see which railroad was left out.")
 
     with right:
@@ -353,7 +353,7 @@ with tab_ext:
                  "lose significance – these two results are the less precise ones.")
 
     st.write("")
-    with st.expander("📋 All checks in one table (Table 3 of our report)"):
+    with st.expander("📋 All checks in one table (Table 3 of our report)", expanded=True):
         st.markdown(robustness_table_html(nt, groups, get_loo()), unsafe_allow_html=True)
 
 # =========================================================================================
@@ -398,7 +398,7 @@ with tab3:
                       delta=fmt_effect(mine["theta"] - b["theta"], pp), delta_color="off")
             verdict = "✅ Yes" if mine["p"] < 0.05 else ("〰️ Weakly" if mine["p"] < 0.1 else "❌ No")
             m3.metric("Statistically clear?", verdict, help=f"p-value: {mine['p']:.3f}")
-            st.plotly_chart(compare_chart(b, mine, pp=pp), width="stretch", config={"displayModeBar": False})
+            st.plotly_chart(compare_chart(b, mine, pp=pp), width="stretch", config=CONFIG)
             if measure == "binary":
                 st.caption(f"Tied group: {mine['n_treated']} of {mine['n_firms']} railroads · "
                            f"{mine['n']:,} observations. Effect = tied vs. not tied.")
