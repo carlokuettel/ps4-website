@@ -7,6 +7,9 @@ from src.analysis import OUTCOMES, stars
 ORDER = ["q", "investment", "intrate", "bvlev"]          # column order as in the paper (Table 4)
 HEADERS = {"q": "Tobin's q", "investment": "Investment rate", "intrate": "Interest rate", "bvlev": "Leverage"}
 DECIMALS = {"pctundw13post20": 3, "pctundw13trend": 4, "lLassets": 3}
+# readable names for the authors' outcome-specific controls (0/1 indicators in the data)
+CONTROL_NAMES = {"surplus3": "Surplus dummy", "interest3": "Interest dummy", "bfdebt3": "Bonded-debt dummy",
+                 "int3util": "Interest dummy × utility"}
 
 
 def coef_cell(b, se, p, dec=3):
@@ -45,7 +48,7 @@ def main_table_html(res, sample="rr", highlight=None):
         if len(c["controls"]) <= i:
             return '<span class="na">–</span>'
         v = c["controls"][i]
-        return coef_cell(*c["coefs"][v]) + f'<span class="tag">{v}</span>'
+        return coef_cell(*c["coefs"][v]) + f'<span class="tag">{CONTROL_NAMES.get(v, v)}</span>'
     rows.append(("Outcome-specific control", [ctrl(c, 0) for c in cols], ""))
     if any(len(c["controls"]) > 1 for c in cols):
         rows.append(("Second control (utilities)", [ctrl(c, 1) for c in cols], ""))
@@ -57,7 +60,7 @@ def main_table_html(res, sample="rr", highlight=None):
     firms = "railroads" if sample == "rr" else "firms"
     note = (f"Standard errors in brackets, clustered by {firms[:-1]}. * p&lt;0.10, ** p&lt;0.05, *** p&lt;0.01. "
             "θ1 = effect of going from a share of 0 to a share of 1 after 1920. "
-            "Highlighted = significant at 10%. Control names as in the authors' data.")
+            "Highlighted = significant at 10%. Outcome-specific controls: 0/1 indicators from the authors' data.")
     hl = ORDER.index(highlight) if highlight in ORDER else None
     return render([HEADERS[y] for y in ORDER], rows, note, hl, key=f"main-{sample}")
 
