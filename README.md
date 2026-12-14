@@ -40,6 +40,7 @@ streamlit run app.py
 │   ├── analysis.py      # data loading and regressions (firm and year FE, SE clustered by firm)
 │   ├── charts.py        # Plotly charts (incl. the animated main chart)
 │   ├── tables.py        # regression tables as styled HTML
+│   ├── glossary.py      # plain-language explanations shown when hovering technical words
 │   └── kpi.py           # key-number cards with count-up animation
 ├── assets/
 │   └── style.css        # design: dark theme, glass cards, light effects, animations

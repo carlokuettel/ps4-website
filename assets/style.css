@@ -50,7 +50,7 @@ p, li {color: #d2d2d7;}
 
 /* liquid-glass cards with specular highlight (A3), halo and hover lift (A2, A4) */
 .glass, .card {
-    position: relative; overflow: hidden;
+    position: relative; overflow: visible;   /* visible: hover explanations may stick out of a card */
     background: linear-gradient(135deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03));
     backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%);
     border: 1px solid rgba(255,255,255,0.14);
@@ -207,3 +207,90 @@ a.link-btn.primary {background: linear-gradient(135deg, rgba(10,132,255,0.35), r
                     border-color: rgba(100,170,255,0.35);}
 a.link-btn.primary small {color: #c7d8ff;}
 @media (max-width: 640px) {a.link-btn {flex: 1 1 100%;}}
+
+
+/* ---------------------------------------------------------------------------------------------
+   1  Sticky glass tab bar: stays at the top while scrolling (like apple.com product menus)
+   --------------------------------------------------------------------------------------------- */
+[data-testid="stTabs"] [role="tablist"] {
+    position: sticky; top: 0.7rem; z-index: 999;
+    background: rgba(24,24,30,0.72) !important;
+    backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: 0 12px 32px -12px rgba(0,0,0,0.75), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+[data-testid="stHeader"] {background: transparent !important; pointer-events: none;}
+[data-testid="stHeader"] * {pointer-events: auto;}
+
+/* ---------------------------------------------------------------------------------------------
+   2  Scroll animations: content fades and slides in when it scrolls into view
+      (scroll-driven CSS; browsers without support simply show everything)
+   --------------------------------------------------------------------------------------------- */
+@keyframes reveal {from {opacity: 0; transform: translateY(40px) scale(.98);} to {opacity: 1; transform: none;}}
+@supports (animation-timeline: view()) {
+    [data-testid="stTabs"] .stPlotlyChart, [data-testid="stTabs"] .reg-wrap, [data-testid="stTabs"] .card,
+    [data-testid="stTabs"] [data-testid="stDataFrame"], [data-testid="stTabs"] [data-testid="stMetric"],
+    .chapter {
+        animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%;
+    }
+    .chapter:nth-child(2) {animation-range: entry 8% entry 48%;}
+    .chapter:nth-child(3) {animation-range: entry 16% entry 56%;}
+}
+
+/* ---------------------------------------------------------------------------------------------
+   3  Reading progress bar at the very top
+   --------------------------------------------------------------------------------------------- */
+.stApp {timeline-scope: --page;}
+[data-testid="stMain"] {scroll-timeline: --page block;}
+.progress-bar {position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000000;
+    background: linear-gradient(90deg, #0a84ff, #bf5af2, #ff9f0a); transform-origin: 0 50%;
+    transform: scaleX(0); box-shadow: 0 0 12px rgba(10,132,255,0.7);}
+@supports (animation-timeline: scroll()) {
+    .progress-bar {animation: progress linear both; animation-timeline: --page;}
+}
+@keyframes progress {to {transform: scaleX(1);}}
+
+/* ---------------------------------------------------------------------------------------------
+   4  Large-type moment: 1914 / 1921 / After
+   --------------------------------------------------------------------------------------------- */
+.chapters {display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 4.5rem 0 4rem;}
+.chapter .yr {font-size: clamp(3.4rem, 7vw, 5.6rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1;
+              background-clip: text; -webkit-background-clip: text; color: transparent;}
+.chapter .g1 {background-image: linear-gradient(90deg, #64d2ff, #0a84ff);}
+.chapter .g2 {background-image: linear-gradient(90deg, #da8fff, #5e5ce6);}
+.chapter .g3 {background-image: linear-gradient(90deg, #ffd60a, #ff9f0a, #ff375f);}
+.chapter .ch-t {font-size: 1.5rem; font-weight: 700; color: #f5f5f7; margin: .6rem 0 .3rem; letter-spacing: -0.02em;}
+.chapter .ch-s {font-size: 1rem; color: #a1a1a6; line-height: 1.5; max-width: 22rem;}
+@media (max-width: 720px) {.chapters {grid-template-columns: 1fr; gap: 2.2rem; margin: 3rem 0;}}
+
+/* ---------------------------------------------------------------------------------------------
+   6  Glossary: dotted underline, hover (or tap) shows a plain-language explanation
+   --------------------------------------------------------------------------------------------- */
+.term {position: relative; cursor: help; border-bottom: 1px dotted rgba(100,210,255,0.8);
+       text-decoration: none; outline: none;}
+.term::after {content: attr(data-tip); position: absolute; z-index: 9999; width: max-content; max-width: 280px;
+    padding: 10px 13px; border-radius: 14px; font-size: .82rem; font-weight: 400; line-height: 1.45;
+    letter-spacing: 0; text-align: left; white-space: normal; color: #f5f5f7;
+    background: rgba(28,28,34,0.97); border: 1px solid rgba(255,255,255,0.14);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.55);
+    opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;}
+.term.up::after {bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px);}
+.term.right::after {left: calc(100% + 10px); top: 50%; transform: translate(-4px, -50%);}
+.term:hover::after, .term:focus::after {opacity: 1;}
+.term.up:hover::after, .term.up:focus::after {transform: translate(-50%, 0);}
+.term.right:hover::after, .term.right:focus::after {transform: translate(0, -50%);}
+table.reg .term {border-bottom-color: rgba(100,210,255,0.6);}
+.reg-wrap {overflow: visible;}
+@media (max-width: 760px) {.reg-wrap {overflow-x: auto;}}
+
+@media (prefers-reduced-motion: reduce) {
+    .chapter, [data-testid="stTabs"] .card, [data-testid="stTabs"] .stPlotlyChart {animation: none !important;}
+}
+@media (max-width: 720px) {
+    /* phones: one swipeable row instead of three rows of tabs */
+    [data-testid="stTabs"] [role="tablist"] {flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none;
+        top: 0.5rem; padding: 0.25rem;}
+    [data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar {display: none;}
+    .stTabs [role="tab"] {padding: 0.4rem 0.85rem !important; flex: none;}
+    .stTabs [role="tab"] p {font-size: .9rem !important;}
+}

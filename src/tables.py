@@ -3,6 +3,7 @@
 from html import escape
 
 from src.analysis import OUTCOMES, stars
+from src.glossary import term
 
 ORDER = ["q", "investment", "intrate", "bvlev"]          # column order as in the paper (Table 4)
 HEADERS = {"q": "Tobin's q", "investment": "Investment rate", "intrate": "Interest rate", "bvlev": "Leverage"}
@@ -37,8 +38,8 @@ def main_table_html(res, sample="rr", highlight=None):
     """Table 4 of the paper for one sample. `res` comes from analysis.full_table."""
     cols = [res[y] for y in ORDER]
     rows = []
-    for var, label, cls in [("pctundw13post20", "Effect after 1920 (θ1)", "main"),
-                            ("pctundw13trend", "Differential trend (θ2)", ""),
+    for var, label, cls in [("pctundw13post20", f"Effect after 1920 ({term('θ1', 'theta1', 'right')})", "main"),
+                            ("pctundw13trend", f"Differential trend ({term('θ2', 'theta2', 'right')})", ""),
                             ("lLassets", "Firm size (log lagged assets)", "")]:
         rows.append((label, [coef_cell(*c["coefs"][var], dec=DECIMALS[var]) for c in cols], cls))
 
@@ -48,14 +49,14 @@ def main_table_html(res, sample="rr", highlight=None):
             return '<span class="na">–</span>'
         v = c["controls"][i]
         return coef_cell(*c["coefs"][v]) + f'<span class="tag">{CONTROL_NAMES.get(v, v)}</span>'
-    rows.append(("Outcome-specific control", [ctrl(c, 0) for c in cols], ""))
+    rows.append((term("Outcome-specific control", "control", "right"), [ctrl(c, 0) for c in cols], ""))
     if any(len(c["controls"]) > 1 for c in cols):
         rows.append(("Second control (utilities)", [ctrl(c, 1) for c in cols], ""))
 
     rows += [("Mean of outcome in 1920", [f"{c['mean20']:.3f}" for c in cols], "stat first"),
              ("Observations", [f"{c['n']:,}" for c in cols], "stat"),
-             ("R²", [f"{c['r2']:.3f}" for c in cols], "stat"),
-             ("Firm FE / Year FE", ["Yes / Yes"] * 4, "stat")]
+             (term("R²", "r2", "right"), [f"{c['r2']:.3f}" for c in cols], "stat"),
+             (term("Firm FE / Year FE", "fe", "right"), ["Yes / Yes"] * 4, "stat")]
     firms = "railroads" if sample == "rr" else "firms"
     note = (f"Standard errors in brackets, clustered by {firms[:-1]}. * p&lt;0.10, ** p&lt;0.05, *** p&lt;0.01. "
             "θ1 = effect of going from a share of 0 to a share of 1 after 1920. "

@@ -38,7 +38,7 @@ def link_button(url, icon, title, sub, cls=""):
     return (f'<a class="link-btn {cls}" href="{url}" target="_blank" rel="noopener">{icon}'
             f'<span><b>{title}</b><small>{sub}</small></span><i class="arr">↗</i></a>')
 
-st.set_page_config(page_title="Bankers in the boardroom", page_icon="🚂", layout="wide")
+st.set_page_config(page_title="Bankers in the Boardroom · Group 4", page_icon="🚂", layout="wide")
 
 # --- styling: dark Apple-keynote look (glass cards, light effects, animations) -> assets/style.css
 st.markdown(f"<style>{(Path(__file__).parent / 'assets' / 'style.css').read_text(encoding='utf-8')}</style>",
@@ -115,6 +115,9 @@ HALOS = {"up": "rgba(255, 95, 60, 0.55)", "down": "rgba(10, 132, 255, 0.55)",
          "purple": "rgba(175, 82, 222, 0.55)", "neutral": "rgba(255, 255, 255, 0.25)"}
 
 
+from src.glossary import term  # noqa: E402  (hover explanations for technical words)
+
+
 def section(eyebrow, title):
     st.markdown(f'<div class="eyebrow">{eyebrow}</div><div class="section-title">{title}</div>',
                 unsafe_allow_html=True)
@@ -133,6 +136,7 @@ def card(col, title, text, halo="rgba(10,132,255,0.35)", delay=None):
 # =========================================================================================
 # Header, key numbers and summary
 # =========================================================================================
+st.markdown('<div class="progress-bar"></div>', unsafe_allow_html=True)   # reading progress (CSS only)
 st.markdown(
     '<div class="eyebrow">Frydman &amp; Hilt (2017) · American Economic Review · Replication</div>'
     '<div class="hero">When bankers left the boardroom, railroads paid more for their debt '
@@ -159,25 +163,37 @@ st.iframe(kpi_row_html([
      "label": "railroads fully tied", "sub": "≥ 90% of their bonds sold by board bankers", "grad": GRADIENTS["neutral"],
      "halo": HALOS["neutral"]},
 ]), height="content")
-st.caption("Compared with a railroad without such ties, holding fixed firm and year differences, "
-           "firm size and each railroad's own trend.")
+st.caption(f"Compared with a railroad without such ties, holding fixed {term('firm and year differences', 'fe')}, "
+           f"firm size and each railroad's own trend. {term('pp', 'pp')} = percentage points.",
+           unsafe_allow_html=True)
 
 st.write("")
 c1, c2, c3 = st.columns(3)
 card(c1, "❓ The question", halo="rgba(100, 210, 255, 0.35)", delay=0.7, text=
      "Did bankers on company boards <b>help</b> firms by watching over managers – or did they "
-     "<b>exploit</b> their position, as critics of the “Money Trust” around J.P. Morgan claimed?")
+     f"<b>exploit</b> their position, as critics of the {term('“Money Trust”', 'money_trust')} around J.P. Morgan claimed?")
 card(c2, "🔍 The natural experiment", halo="rgba(255, 159, 10, 0.35)", delay=0.8, text=
-     "The 1914 Clayton Act forced bankers to choose: sell a railroad's bonds <b>or</b> sit on its "
+     f"The 1914 {term('Clayton Act', 'clayton')} forced bankers to choose: sell a railroad's bonds <b>or</b> sit on its "
      "board. From 1921 most left. Railroads that relied on them lost them, the others did not.")
 card(c3, "💡 The answer", halo="rgba(191, 90, 242, 0.38)", delay=0.9, text=
      "The affected railroads paid <b>more for debt</b>, <b>invested less</b> and were valued lower. "
      "The bankers were useful monitors. Our checks: the result holds, but comes from the "
      "<b>fully</b> tied railroads.")
 
-st.write("")
+st.markdown(
+    '<div class="chapters">'
+    '<div class="chapter"><div class="yr g1">1914</div><div class="ch-t">The law.</div>'
+    '<div class="ch-s">Bankers must choose: sell a railroad\'s bonds or sit on its board.</div></div>'
+    '<div class="chapter"><div class="yr g2">1921</div><div class="ch-t">The bankers leave.</div>'
+    '<div class="ch-s">The rule takes effect. Most bankers give up their board seats.</div></div>'
+    '<div class="chapter"><div class="yr g3">After</div><div class="ch-t">The railroads pay.</div>'
+    '<div class="ch-s">Dearer debt, less investment, lower value – for those that lost their bankers.</div></div>'
+    '</div>', unsafe_allow_html=True)
+
+# tabs: the selected tab is kept in the address bar (?tab=…), so a link can open a specific tab
 tab1, tab2, tab_ext, tab3, tab4, tab5 = st.tabs(
-    ["📈 Results", "🔍 How we know", "🧩 Our extensions", "🧪 Test it yourself", "⚠️ Caveats", "🎓 Quiz"])
+    ["📈 Results", "🔍 How we know", "🧩 Our extensions", "🧪 Test it yourself", "⚠️ Caveats", "🎓 Quiz"],
+    key="tab", bind="query-params")
 
 # =========================================================================================
 # Tab 1: Results
@@ -192,8 +208,8 @@ TAKEAWAYS = {
 with tab1:
     ctl1, ctl2 = st.columns([3, 2])
     y_sel = ctl1.radio("Outcome", list(OUTCOMES), horizontal=True,
-                       format_func=lambda k: OUTCOMES[k]["short"], key="res_outcome")
-    view = ctl2.radio("View", ["Averages", "Gap (regression)"], horizontal=True, key="res_view",
+                       format_func=lambda k: OUTCOMES[k]["short"], key="outcome", bind="query-params")
+    view = ctl2.radio("View", ["Averages", "Gap (regression)"], horizontal=True, key="view", bind="query-params",
                       help="Averages: raw yearly means of both groups. Gap: yearly difference between the "
                            "groups relative to 1905, after removing firm and year differences.")
     section("Results", TAKEAWAYS[y_sel])
@@ -217,7 +233,7 @@ with tab1:
     st.write("")
     with st.expander("📊 The regression table – one number for the whole period after 1920", expanded=True):
         sample = st.segmented_control(
-            "Sample", ["rr", "iu"], default="rr", key="tab_sample",
+            "Sample", ["rr", "iu"], default="rr", key="sample", bind="query-params",
             format_func=lambda s: "🚂 Railroads (affected by the law)" if s == "rr"
             else "🏭 Industrials & utilities (not affected)")
         sample = sample or "rr"   # clicking the selected pill again would deselect it
@@ -327,7 +343,7 @@ with tab_ext:
     section("Our extensions", "Three checks the authors did not run")
     st.markdown("From our replication. Pick a check and an outcome – the charts and the takeaway update.")
     c1, c2 = st.columns([3, 2])
-    ext = c1.segmented_control("Check", list(EXT_TEXT), default="groups", key="ext_kind",
+    ext = c1.segmented_control("Check", list(EXT_TEXT), default="groups", key="check", bind="query-params",
                                format_func=lambda e: {"groups": "E6 · Three groups", "trend": "E1 · Without trend",
                                                       "loo": "E4 · Leave one out"}[e]) or "groups"
     y_ext = c2.radio("Outcome", list(OUTCOMES), index=1, horizontal=True, key="ext_outcome",
