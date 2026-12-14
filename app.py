@@ -141,8 +141,8 @@ st.markdown(
     'A 1914 law forced them out. What happened to the railroads that lost them?</div>'
     f'<div class="byline">by {TEAM_NAME}</div>'
     '<div class="link-row">'
-    + link_button(REPO_URL, GITHUB_ICON, "Website code", "GitHub · this site", "primary")
-    + link_button(PS3_URL, GITHUB_ICON, "Our replication", "GitHub · PS3 code & report")
+    + link_button(PS3_URL, GITHUB_ICON, "Our replication", "GitHub · PS3 code & report", "primary")
+    + link_button(REPO_URL, GITHUB_ICON, "Website code", "GitHub · this site")
     + link_button(PAPER_URL, PAPER_ICON, "The paper", "AER 2017 · DOI")
     + '</div>', unsafe_allow_html=True)
 st.write("")
