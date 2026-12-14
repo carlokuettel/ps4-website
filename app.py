@@ -3,6 +3,7 @@
 Run locally:  streamlit run app.py
 """
 
+import base64
 from pathlib import Path
 
 import pandas as pd
@@ -180,7 +181,20 @@ card(c3, "💡 The answer", halo="rgba(191, 90, 242, 0.38)", delay=0.9, text=
      "The bankers were useful monitors. Our checks: the result holds, but comes from the "
      "<b>fully</b> tied railroads.")
 
+# historical photo behind the 1914 / 1921 / After section (Option B). Put the picture at
+# assets/train.jpg (public domain, e.g. Library of Congress) and set its source in PHOTO_CREDIT.
+PHOTO = Path(__file__).parent / "assets" / "train.jpg"
+PHOTO_CREDIT = "Steam train, 1910s. Source: Library of Congress, public domain"   # <- adjust to your picture
+if PHOTO.exists():
+    _b64 = base64.b64encode(PHOTO.read_bytes()).decode()
+    _photo_open = (f'<div class="photo-band" style="--photo: url(data:image/jpeg;base64,{_b64})">'
+                   f'<div class="photo-credit">{PHOTO_CREDIT}</div>')
+    _photo_close = '</div>'
+else:
+    _photo_open = _photo_close = ''
+
 st.markdown(
+    _photo_open +
     '<div class="chapters">'
     '<div class="chapter"><div class="yr g1">1914</div><div class="ch-t">The law.</div>'
     '<div class="ch-s">Bankers must choose: sell a railroad\'s bonds or sit on its board.</div></div>'
@@ -188,7 +202,7 @@ st.markdown(
     '<div class="ch-s">The rule takes effect. Most bankers give up their board seats.</div></div>'
     '<div class="chapter"><div class="yr g3">After</div><div class="ch-t">The railroads pay.</div>'
     '<div class="ch-s">Dearer debt, less investment, lower value – for those that lost their bankers.</div></div>'
-    '</div>', unsafe_allow_html=True)
+    '</div>' + _photo_close, unsafe_allow_html=True)
 
 # tabs: the selected tab is kept in the address bar (?tab=…), so a link can open a specific tab
 tab1, tab2, tab_ext, tab3, tab4, tab5 = st.tabs(

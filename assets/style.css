@@ -294,3 +294,20 @@ table.reg .term {border-bottom-color: rgba(100,210,255,0.6);}
     .stTabs [role="tab"] {padding: 0.4rem 0.85rem !important; flex: none;}
     .stTabs [role="tab"] p {font-size: .9rem !important;}
 }
+
+/* Option B: historical photo behind the 1914 / 1921 / After section (only if assets/train.jpg exists) */
+.photo-band {position: relative; margin: 4rem 0 3.5rem; border-radius: 30px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.10); box-shadow: 0 30px 80px -30px rgba(0,0,0,0.9);}
+.photo-band::before {content: ""; position: absolute; inset: 0; z-index: 0;
+    background: var(--photo) center / cover no-repeat;
+    filter: grayscale(1) contrast(1.15) brightness(0.55);}
+.photo-band::after {content: ""; position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(90deg, rgba(11,11,16,0.92) 0%, rgba(11,11,16,0.6) 55%, rgba(11,11,16,0.3) 100%),
+                linear-gradient(0deg, rgba(10,132,255,0.16), transparent 60%);}
+.photo-band .chapters {position: relative; z-index: 1; margin: 0; padding: 5.5rem 2.8rem 3rem; align-items: end;}
+.photo-band .ch-s {color: #d2d2d7;}
+.photo-credit {position: absolute; z-index: 2; right: 18px; top: 14px; font-size: .72rem; color: rgba(255,255,255,0.55);}
+@media (max-width: 720px) {
+    .photo-band .chapters {padding: 4rem 1.4rem 2rem;}
+    .photo-band::after {background: linear-gradient(0deg, rgba(11,11,16,0.95), rgba(11,11,16,0.55));}
+}
