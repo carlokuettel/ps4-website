@@ -17,7 +17,7 @@ from src.charts import (CONFIG, compare_chart, event_chart, histogram, loo_chart
 from src.kpi import kpi_row_html
 from src.tables import main_table_html, robustness_table_html
 
-TEAM_NAME = "Carlo Küttel, Naim Hug & Sven Volpez"
+TEAM_NAME = "Group 4"  # pseudonym - no real names on the public website
 REPO_URL = "https://github.com/carlokuettel/ps4-website"
 PAPER_URL = "https://doi.org/10.1257/aer.20150143"
 
