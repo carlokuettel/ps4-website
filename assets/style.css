@@ -185,3 +185,25 @@ table.reg thead th.hl {color: #fff; box-shadow: inset 0 -2px 0 #0a84ff;}
            animation: fadeUp .7s cubic-bezier(.2,.8,.2,1) both;}
 .takeaway .k {font-weight: 700; white-space: nowrap; background: linear-gradient(90deg, #64d2ff, #bf5af2);
               -webkit-background-clip: text; background-clip: text; color: transparent;}
+
+/* link buttons under the headline (GitHub repos, paper) */
+.link-row {display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.4rem;
+           animation: fadeUp 0.9s cubic-bezier(.2,.8,.2,1) .35s both;}
+a.link-btn {display: inline-flex; align-items: center; gap: 11px; padding: 10px 16px 10px 14px;
+            border-radius: 16px; text-decoration: none !important; color: #f5f5f7 !important;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+            backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+            transition: transform .25s ease, background .25s ease, box-shadow .25s ease, border-color .25s ease;}
+a.link-btn span {display: flex; flex-direction: column; line-height: 1.2;}
+a.link-btn b {font-weight: 600; font-size: .95rem;}
+a.link-btn small {font-size: .74rem; color: #a1a1a6;}
+a.link-btn svg {flex: none; opacity: .9;}
+a.link-btn .arr {font-style: normal; color: #6e6e73; margin-left: auto; padding-left: 4px; transition: transform .25s ease, color .25s ease;}
+a.link-btn:hover {transform: translateY(-2px); background: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.22);
+                  box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 10px 30px -10px rgba(10,132,255,0.55);}
+a.link-btn:hover .arr {transform: translate(2px,-2px); color: #f5f5f7;}
+a.link-btn.primary {background: linear-gradient(135deg, rgba(10,132,255,0.35), rgba(191,90,242,0.22));
+                    border-color: rgba(100,170,255,0.35);}
+a.link-btn.primary small {color: #c7d8ff;}
+@media (max-width: 640px) {a.link-btn {flex: 1 1 100%;}}
