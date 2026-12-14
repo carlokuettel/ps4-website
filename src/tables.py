@@ -8,9 +8,8 @@ ORDER = ["q", "investment", "intrate", "bvlev"]          # column order as in th
 HEADERS = {"q": "Tobin's q", "investment": "Investment rate", "intrate": "Interest rate", "bvlev": "Leverage"}
 DECIMALS = {"pctundw13post20": 3, "pctundw13trend": 4, "lLassets": 3}
 # readable names for the authors' outcome-specific controls (0/1 indicators in the data)
-CONTROL_NAMES = {"surplus3": "Surplus dummy", "interest3": "Interest dummy", "bfdebt3": "Bonded-debt dummy",
-                 "int3util": "Interest dummy × utility"}
-
+CONTROL_NAMES = {"surplus3": "Surplus", "interest3": "Interest", "bfdebt3": "Bonded debt",
+                 "int3util": "Interest × utility"}
 
 def coef_cell(b, se, p, dec=3):
     """Coefficient with stars and the standard error below; significant (p < 0.1) values are highlighted."""
