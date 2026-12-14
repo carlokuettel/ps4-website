@@ -198,6 +198,9 @@ tab1, tab2, tab_ext, tab3, tab4, tab5 = st.tabs(
 # =========================================================================================
 # Tab 1: Results
 # =========================================================================================
+HISTORY_NOTE = ("Hatched: during World War I the federal government ran the railroads (January 1918 to "
+                "March 1920). The authors show in their online appendix that this does not explain their results.")
+
 TAKEAWAYS = {
     "intrate": "Tied railroads borrowed more cheaply – after the bankers left, the advantage disappeared",
     "investment": "Investment jumps from year to year – the regression shows tied railroads fell behind after 1921",
@@ -217,7 +220,9 @@ with tab1:
         st.plotly_chart(means_chart(get_means(y_sel), OUTCOMES[y_sel]["label"], pp=OUTCOMES[y_sel]["pp"]),
                         width="stretch", config=CONFIG)
         st.caption("Blue: the 20 railroads that sold at least 90% of their bonds through bankers on their "
-                   "board in 1913. Grey: all other railroads. Raw yearly averages.")
+                   "board in 1913. Grey: all other railroads. Raw yearly averages. " + HISTORY_NOTE
+                   + (" The jump in 1917 shows up in both groups, so it does not drive the comparison; "
+                      "the paper does not discuss it." if y_sel == "intrate" else ""))
     else:
         show_ci = st.toggle("Show uncertainty (95% confidence band)", value=True)
         st.plotly_chart(event_chart(get_event_study(y_sel), OUTCOMES[y_sel]["short"],
@@ -228,7 +233,7 @@ with tab1:
                    "gap in that single year is not statistically clear – with only ~70 railroads, single "
                    "years are noisy. **Pre-trend test:** a joint F-test that all gaps from 1906 to 1913 are zero. "
                    "A large p-value means no sign that the groups were already drifting apart before the law – "
-                   "this supports (but cannot prove) parallel trends.")
+                   "this supports (but cannot prove) parallel trends. " + HISTORY_NOTE)
 
     st.write("")
     with st.expander("📊 The regression table – one number for the whole period after 1920", expanded=True):

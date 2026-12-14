@@ -16,6 +16,22 @@ PERIODS = [  # background shading: (start, end, label, colour)
     (1913.5, 1920.5, "Law passed · bankers still on boards", "rgba(255, 159, 10, 0.07)"),
     (1920.5, 1929.5, "Bankers gone", "rgba(10, 132, 255, 0.08)"),
 ]
+# World War I: the federal government ran the railroads from January 1918 to 1 March 1920
+# (Frydman & Hilt 2017, footnote 13). Drawn as a hatched band with a label at the bottom.
+FEDERAL = (1917.5, 1920.17, "World War I:<br>government runs<br>the railroads<br>(1918 – Mar 1920)")
+
+
+def _federal_traces(ylo, yhi, show=True):
+    x0, x1, label = FEDERAL
+    band = go.Scatter(x=[x0, x1, x1, x0, x0], y=[ylo, ylo, yhi, yhi, ylo], fill="toself", mode="lines",
+                      fillcolor="rgba(255,255,255,0.0)", line=dict(width=0),
+                      fillpattern=dict(shape="/", fgcolor="rgba(255,255,255,0.16)" if show else "rgba(0,0,0,0)",
+                                       bgcolor="rgba(0,0,0,0)", size=7, solidity=0.12),
+                      hoverinfo="skip", showlegend=False)
+    text = go.Scatter(x=[(x0 + x1) / 2], y=[ylo], mode="text", text=[label if show else ""],
+                      textposition="top center", textfont=dict(size=10.5, color="#c7c7cc"),
+                      hoverinfo="skip", showlegend=False)
+    return [band, text]
 
 
 def _num(v, unit=""):
@@ -84,7 +100,7 @@ def _period_traces(upto, ylo, yhi):
         out.append(go.Scatter(x=[x0 + 0.15], y=[yhi], mode="text", text=[label if reached else ""],
                               textposition="bottom right", textfont=dict(size=11, color=MUTED),
                               hoverinfo="skip", showlegend=False))
-    return out
+    return out + _federal_traces(ylo, yhi, show=upto >= 1918)
 
 
 def means_chart(gm, label, pp=True, height=470):
@@ -134,6 +150,10 @@ def event_chart(es, label, pp=True, show_ci=True, height=420, pretrend_p=None):
     unit = " pp" if pp else ""
     fig = go.Figure()
     _periods(fig)
+    lo_ = (es["lo"].min() if show_ci else es["phi"].min()) * k
+    hi_ = (es["hi"].max() if show_ci else es["phi"].max()) * k
+    for t in _federal_traces(lo_ - 0.08 * (hi_ - lo_), hi_ + 0.05 * (hi_ - lo_)):
+        fig.add_trace(t)
     if show_ci:
         fig.add_trace(go.Scatter(
             x=list(es["year"]) + list(es["year"])[::-1],
